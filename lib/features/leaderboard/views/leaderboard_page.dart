@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/voice_command_button.dart';
 import '../viewmodels/leaderboard_view_model.dart';
 import 'widgets/podium.dart';
 import 'widgets/ranking_tile.dart';
@@ -58,7 +59,7 @@ class _LeaderboardViewState extends State<_LeaderboardView>
     return Scaffold(
       appBar: AppBar(
         title: const Text('Leaderboards'),
-        // TODO: Add Ashry's VoiceCommandButton when it lands.
+        actions: const [VoiceCommandButton()],
         bottom: TabBar(
           controller: _tabs,
           tabs: const [
