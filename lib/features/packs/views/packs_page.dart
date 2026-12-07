@@ -98,9 +98,87 @@ class _PacksViewState extends State<_PacksView>
               icon: const Icon(Icons.add_rounded),
               label: const Text('New pack'),
             )
-          : null,
+          : FloatingActionButton.extended(
+              onPressed: () => _showImportDialog(context, vm),
+              icon: const Icon(Icons.download_rounded),
+              label: const Text('Enter share code'),
+            ),
     );
   }
+}
+
+/// Asks for a share code and adds the pack to "Shared with me".
+Future<void> _showImportDialog(BuildContext context, PacksViewModel vm) async {
+  // Kept outside the dialog's widgets so it can be read after it closes.
+  String code = '';
+  final added = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('Add a shared pack'),
+      content: TextField(
+        autofocus: true,
+        textCapitalization: TextCapitalization.characters,
+        decoration: const InputDecoration(
+          labelText: 'Share code',
+          hintText: 'QA-7F3K',
+          prefixIcon: Icon(Icons.qr_code_rounded),
+        ),
+        onChanged: (value) => code = value,
+        onSubmitted: (_) =>
+            Navigator.of(dialogContext).pop(vm.importByCode(code)),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: () =>
+              Navigator.of(dialogContext).pop(vm.importByCode(code)),
+          child: const Text('Add'),
+        ),
+      ],
+    ),
+  );
+  if (added == true && context.mounted) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Pack added')));
+  }
+}
+
+/// Confirms, deletes, then offers Undo in a SnackBar.
+Future<void> _confirmDelete(
+  BuildContext context,
+  PacksViewModel vm,
+  QuestionPack pack,
+) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      icon: const Icon(Icons.delete_rounded),
+      title: const Text('Delete pack?'),
+      content: Text('"${pack.name}" and its questions will be removed.'),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(true),
+          child: const Text('Delete'),
+        ),
+      ],
+    ),
+  );
+  if (confirmed != true || !context.mounted) return;
+
+  vm.deletePack(pack);
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Text('"${pack.name}" deleted'),
+      action: SnackBarAction(label: 'Undo', onPressed: vm.undoDelete),
+    ),
+  );
 }
 
 /// Opens the editor; with [pack] it edits that pack, otherwise a new one.
@@ -169,6 +247,7 @@ class _PackCollection extends StatelessWidget {
       onShare: () =>
           showSharePackSheet(context, pack: pack, friends: vm.friends),
       onEdit: pack.isMine ? () => _openEditor(context, pack) : null,
+      onDelete: pack.isMine ? () => _confirmDelete(context, vm, pack) : null,
     );
   }
 }
