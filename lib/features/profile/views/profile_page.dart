@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/theme/app_theme.dart';
 import '../viewmodels/profile_view_model.dart';
+import 'widgets/challenges_section.dart';
+import 'widgets/match_history_section.dart';
 import 'widgets/profile_overview.dart';
 
 class ProfilePage extends StatelessWidget {
@@ -11,6 +13,9 @@ class ProfilePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final spacing = context.spacing;
+    final sectionGap = SizedBox(height: spacing.lg);
+
     return ChangeNotifierProvider(
       create: (_) => ProfileViewModel(),
       child: Scaffold(
@@ -30,15 +35,38 @@ class ProfilePage extends StatelessWidget {
         body: SafeArea(
           top: false,
           child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: context.spacing.md),
+            padding: EdgeInsets.symmetric(horizontal: spacing.md),
             child: ResponsiveLayout(
               phone: ListView(
-                padding: EdgeInsets.symmetric(vertical: context.spacing.md),
-                children: const [ProfileOverview()],
+                padding: EdgeInsets.symmetric(vertical: spacing.md),
+                children: [
+                  const ProfileOverview(),
+                  sectionGap,
+                  const ChallengesSection(),
+                  sectionGap,
+                  const MatchHistorySection(),
+                ],
               ),
-              wide: ListView(
-                padding: EdgeInsets.symmetric(vertical: context.spacing.md),
-                children: const [ProfileOverview(sideBySide: true)],
+              wide: Row(
+                children: [
+                  Expanded(
+                    child: ListView(
+                      padding: EdgeInsets.symmetric(vertical: spacing.md),
+                      children: const [ProfileOverview()],
+                    ),
+                  ),
+                  SizedBox(width: spacing.lg),
+                  Expanded(
+                    child: ListView(
+                      padding: EdgeInsets.symmetric(vertical: spacing.md),
+                      children: [
+                        const ChallengesSection(),
+                        sectionGap,
+                        const MatchHistorySection(),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
           ),

@@ -7,26 +7,13 @@ import '../../../../core/theme/app_theme.dart';
 import '../../viewmodels/profile_view_model.dart';
 
 class ProfileOverview extends StatelessWidget {
-  const ProfileOverview({super.key, this.sideBySide = false});
-
-  final bool sideBySide;
+  const ProfileOverview({super.key});
 
   @override
   Widget build(BuildContext context) {
     final profile = context.watch<ProfileViewModel>();
     final header = _ProfileHeader(profile: profile);
     final stats = _ProfileStats(profile: profile);
-    if (sideBySide) {
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(child: header),
-          SizedBox(width: context.spacing.md),
-          Expanded(child: stats),
-        ],
-      );
-    }
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
