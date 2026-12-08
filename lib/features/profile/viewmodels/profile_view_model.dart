@@ -1,10 +1,13 @@
 import 'package:flutter/foundation.dart';
 
 import '../../game/models/game_config.dart';
+import '../models/category_accuracy.dart';
 import '../models/challenge.dart';
 import '../models/match_summary.dart';
 
 enum ChallengeTab { received, sent }
+
+enum AccuracyMode { byCategory, lastSevenGames }
 
 class ProfileViewModel extends ChangeNotifier {
   final String nickname = 'Ezz';
@@ -14,6 +17,25 @@ class ProfileViewModel extends ChangeNotifier {
   final int accuracyPercent = 72;
   final int bestStreak = 11;
   final int bestScore = 1340;
+
+  final categoryAccuracy = const [
+    CategoryAccuracy('General Knowledge', 79),
+    CategoryAccuracy('Science & Nature', 78),
+    CategoryAccuracy('Geography', 75),
+    CategoryAccuracy('History', 67),
+    CategoryAccuracy('Sports', 71),
+  ];
+
+  Iterable<MatchSummary> get recentAccuracyMatches => matchHistory.take(7);
+
+  AccuracyMode _accuracyMode = AccuracyMode.byCategory;
+  AccuracyMode get accuracyMode => _accuracyMode;
+
+  void selectAccuracyMode(AccuracyMode mode) {
+    if (mode == _accuracyMode) return;
+    _accuracyMode = mode;
+    notifyListeners();
+  }
 
   final receivedChallenges = const [
     Challenge(
