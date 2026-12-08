@@ -11,6 +11,7 @@ import '../../features/game/views/question_page.dart';
 import '../../features/game/views/results_page.dart';
 import '../../features/home/views/home_page.dart';
 import '../../features/leaderboard/views/leaderboard_page.dart';
+import '../../features/packs/models/question_pack.dart';
 import '../../features/packs/views/pack_editor_page.dart';
 import '../../features/packs/views/packs_page.dart';
 import '../../features/profile/views/profile_page.dart';
@@ -82,7 +83,8 @@ GoRouter createAppRouter() {
       ),
       GoRoute(
         path: AppRoutes.packEditor,
-        builder: (context, state) => const PackEditorPage(),
+        builder: (context, state) =>
+            PackEditorPage(pack: state.extra as QuestionPack?),
       ),
       GoRoute(
         path: AppRoutes.gameSetup,
