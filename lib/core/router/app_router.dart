@@ -5,8 +5,10 @@ import '../../features/auth/views/login_page.dart';
 import '../../features/auth/views/register_page.dart';
 import '../../features/auth/views/splash_page.dart';
 import '../../features/game/models/game_config.dart';
+import '../../features/game/models/game_result.dart';
 import '../../features/game/views/game_setup_page.dart';
 import '../../features/game/views/question_page.dart';
+import '../../features/game/views/results_page.dart';
 import '../../features/home/views/home_page.dart';
 import '../../features/leaderboard/views/leaderboard_page.dart';
 import '../../features/packs/views/pack_editor_page.dart';
@@ -92,6 +94,11 @@ GoRouter createAppRouter() {
         path: AppRoutes.question,
         builder: (context, state) =>
             QuestionPage(config: state.extra as GameConfig),
+      ),
+      GoRoute(
+        path: AppRoutes.results,
+        builder: (context, state) =>
+            ResultsPage(result: state.extra as GameResult),
       ),
     ],
   );
