@@ -98,6 +98,18 @@ abstract final class AppTheme {
           ),
         ),
       ),
+      // Main action buttons (Lab 2's ElevatedButton): filled pink, so they
+      // stand out on cards. Set once here, not on every button.
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: colorScheme.primary,
+          foregroundColor: colorScheme.onPrimary,
+          minimumSize: const Size.fromHeight(48),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(spacing.radius),
+          ),
+        ),
+      ),
       inputDecorationTheme: InputDecorationTheme(
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(spacing.radius),
