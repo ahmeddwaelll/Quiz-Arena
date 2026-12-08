@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/responsive/responsive_layout.dart';
+import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../viewmodels/profile_view_model.dart';
+import 'widgets/accuracy_chart.dart';
 import 'widgets/challenges_section.dart';
 import 'widgets/match_history_section.dart';
 import 'widgets/profile_overview.dart';
@@ -25,10 +28,7 @@ class ProfilePage extends StatelessWidget {
             IconButton(
               tooltip: 'Settings',
               icon: const Icon(Icons.settings_rounded),
-              // Replace this feedback with AppRoutes.settings once it is wired.
-              onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Settings coming soon')),
-              ),
+              onPressed: () => context.push(AppRoutes.settings),
             ),
           ],
         ),
@@ -42,6 +42,8 @@ class ProfilePage extends StatelessWidget {
                 children: [
                   const ProfileOverview(),
                   sectionGap,
+                  const AccuracyChart(),
+                  sectionGap,
                   const ChallengesSection(),
                   sectionGap,
                   const MatchHistorySection(),
@@ -52,7 +54,11 @@ class ProfilePage extends StatelessWidget {
                   Expanded(
                     child: ListView(
                       padding: EdgeInsets.symmetric(vertical: spacing.md),
-                      children: const [ProfileOverview()],
+                      children: [
+                        const ProfileOverview(),
+                        sectionGap,
+                        const AccuracyChart(),
+                      ],
                     ),
                   ),
                   SizedBox(width: spacing.lg),

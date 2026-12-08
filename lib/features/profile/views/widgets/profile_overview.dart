@@ -1,5 +1,3 @@
-import 'dart:ui' show FontFeature;
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -32,9 +30,8 @@ class _ProfileHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final memberSince = MaterialLocalizations.of(
-      context,
-    ).formatMonthYear(profile.memberSince);
+    final memberSince = MaterialLocalizations.of(context)
+        .formatMonthYear(profile.memberSince);
     final initials = profile.nickname
         .trim()
         .split(RegExp(r'\s+'))
@@ -74,9 +71,8 @@ class _ProfileHeader extends StatelessWidget {
             IconButton(
               tooltip: 'Edit profile',
               icon: const Icon(Icons.edit_rounded),
-              onPressed: () => ScaffoldMessenger.of(
-                context,
-              ).showSnackBar(const SnackBar(content: Text('Coming soon'))),
+              onPressed: () => ScaffoldMessenger.of(context)
+                  .showSnackBar(const SnackBar(content: Text('Coming soon'))),
             ),
           ],
         ),
