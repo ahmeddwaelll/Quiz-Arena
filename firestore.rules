@@ -1,0 +1,42 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isMe(uid) { return signedIn() && request.auth.uid == uid; }
+
+    match /players/{uid} {
+      allow read: if signedIn();
+      allow create, update: if isMe(uid);
+    }
+    match /nicknames/{name} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+    }
+    match /scores/{matchId} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;  // no update: a score counts once
+    }
+    match /leaderboard_global/{uid} {
+      allow read: if signedIn();
+      allow write: if isMe(uid);
+    }
+    match /leaderboard_weekly/{weekId}/entries/{uid} {
+      allow read: if signedIn();
+      allow write: if isMe(uid);
+    }
+    match /challenges/{id} {
+      allow read: if signedIn() && (resource.data.fromId == request.auth.uid || resource.data.toId == request.auth.uid);
+      allow create: if signedIn() && request.resource.data.fromId == request.auth.uid;
+      allow update: if signedIn() && resource.data.toId == request.auth.uid;
+      match /attempts/{uid} {
+        allow read: if signedIn();
+        allow create: if isMe(uid);   // no update: only the first attempt exists
+      }
+    }
+    match /shared_packs/{code} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.authorId == request.auth.uid;
+      allow update, delete: if signedIn() && resource.data.authorId == request.auth.uid;
+    }
+  }
+}
