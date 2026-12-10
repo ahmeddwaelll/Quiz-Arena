@@ -57,9 +57,11 @@ class _RegisterPageState extends State<RegisterPage> {
     );
 
     return Scaffold(
-      // See-through bar: only the back arrow shows, on top of the pink.
-      extendBodyBehindAppBar: true,
-      appBar: AppBar(backgroundColor: Colors.transparent),
+      // Same pink as the page, so only the back arrow shows.
+      appBar: AppBar(
+        backgroundColor: context.colors.primaryContainer,
+        foregroundColor: context.colors.onPrimaryContainer,
+      ),
       body: ListenableBuilder(
         listenable: viewModel,
         builder: (context, child) {
