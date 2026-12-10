@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_theme.dart';
+import '../repositories/auth_repository.dart';
 import '../validators.dart';
 import '../viewmodels/auth_view_model.dart';
 import 'widgets/auth_layout.dart';
@@ -23,7 +25,7 @@ class _RegisterPageState extends State<RegisterPage> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmController = TextEditingController();
-  final viewModel = AuthViewModel();
+  late final viewModel = AuthViewModel(context.read<AuthRepository>());
 
   @override
   void dispose() {
@@ -37,9 +39,13 @@ class _RegisterPageState extends State<RegisterPage> {
 
   Future<void> _signUp() async {
     if (!_formKey.currentState!.validate()) return; // show the errors
-    await viewModel.fakeSubmit(); // spinner for 1 second
-    if (!mounted) return; // the page may be gone after the wait
-    context.go(AppRoutes.home);
+    final bool ok = await viewModel.register(
+      _emailController.text.trim(),
+      _passwordController.text,
+      _nicknameController.text,
+    );
+    // mounted: the page may be gone after the wait.
+    if (ok && mounted) context.go(AppRoutes.home);
   }
 
   @override
@@ -130,6 +136,16 @@ class _RegisterPageState extends State<RegisterPage> {
                     ),
                   ),
                   SizedBox(height: spacing.lg),
+                  // The last error from Firebase, in red, until the next try.
+                  if (viewModel.errorMessage != null) ...[
+                    Text(
+                      viewModel.errorMessage!,
+                      style: context.textStyles.bodyMedium?.copyWith(
+                        color: context.colors.error,
+                      ),
+                    ),
+                    SizedBox(height: spacing.sm),
+                  ],
                   AuthSubmitButton(
                     label: 'Sign up',
                     isLoading: viewModel.isLoading,

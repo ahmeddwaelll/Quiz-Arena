@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_theme.dart';
+import '../repositories/auth_repository.dart';
 import '../validators.dart';
 import '../viewmodels/auth_view_model.dart';
 import 'widgets/auth_layout.dart';
@@ -20,7 +22,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
   // Kept while the page is open, also when the phone turns.
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
-  final viewModel = AuthViewModel();
+  late final viewModel = AuthViewModel(context.read<AuthRepository>());
 
   @override
   void dispose() {
@@ -31,8 +33,8 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
 
   Future<void> _send() async {
     if (!_formKey.currentState!.validate()) return; // show the errors
-    // Fake wait, then resetEmailSent = true: the page swaps by itself.
-    await viewModel.sendResetLink();
+    // When it works, resetEmailSent = true: the page swaps by itself.
+    await viewModel.sendResetLink(_emailController.text.trim());
   }
 
   @override
@@ -89,6 +91,16 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
             validator: Validators.validateEmail,
           ),
           SizedBox(height: spacing.lg),
+          // The last error from Firebase, in red, until the next try.
+          if (viewModel.errorMessage != null) ...[
+            Text(
+              viewModel.errorMessage!,
+              style: context.textStyles.bodyMedium?.copyWith(
+                color: context.colors.error,
+              ),
+            ),
+            SizedBox(height: spacing.sm),
+          ],
           AuthSubmitButton(
             label: 'Send reset link',
             isLoading: viewModel.isLoading,
