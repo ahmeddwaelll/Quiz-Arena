@@ -6,6 +6,8 @@ import '../../../core/constants/app_strings.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/theme_view_model.dart';
+import '../../auth/models/player.dart';
+import '../../auth/repositories/auth_repository.dart';
 import '../viewmodels/settings_view_model.dart';
 
 /// Settings: theme, game options, notifications, account and about.
@@ -71,12 +73,16 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
     );
     if (confirmed != true || !mounted) return;
+    await context.read<AuthRepository>().signOut();
+    if (!mounted) return; // the page may be gone after the wait
     context.go(AppRoutes.login);
   }
 
   @override
   Widget build(BuildContext context) {
     final ThemeViewModel themeVm = context.watch<ThemeViewModel>();
+    // null only if nobody is signed in (shown as a guest).
+    final Player? player = context.read<AuthRepository>().currentPlayer;
     final spacing = context.spacing;
 
     return Scaffold(
@@ -166,6 +172,11 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
 
                   _header('Account'),
+                  ListTile(
+                    leading: const Icon(Icons.person_rounded),
+                    title: Text(player?.nickname ?? 'Guest'),
+                    subtitle: Text(player?.email ?? 'Playing as a guest'),
+                  ),
                   ListTile(
                     leading: const Icon(Icons.edit_rounded),
                     title: const Text('Edit profile'),
