@@ -116,16 +116,19 @@ void main() {
   testWidgets('Pack editor opens an existing pack in edit mode', (
     tester,
   ) async {
-    const pack = QuestionPack(
+    final pack = QuestionPack(
       id: 'x',
       name: 'Test Pack',
       description: 'd',
       category: 'History',
       questionCount: 2,
+      authorId: 'me',
       author: 'You',
       isMine: true,
+      createdAt: DateTime(2026, 12, 1),
+      updatedAt: DateTime(2026, 12, 1),
     );
-    await pumpAt(tester, const PackEditorPage(pack: pack), wide);
+    await pumpAt(tester, PackEditorPage(pack: pack), wide);
     expect(find.text('Edit pack'), findsOneWidget);
     expect(find.text('Questions (2)'), findsOneWidget);
   });

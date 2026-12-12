@@ -9,98 +9,128 @@ class PacksViewModel extends ChangeNotifier {
   int get selectedTab => _selectedTab;
 
   final List<QuestionPack> _myPacks = [
-    const QuestionPack(
+    QuestionPack(
       id: 'm1',
       name: 'My Movie Pack',
       description: 'Classic films, famous quotes and Oscar winners.',
       category: 'Entertainment: Film',
       questionCount: 12,
+      authorId: 'me',
       author: 'You',
       isMine: true,
+      createdAt: DateTime(2026, 12, 10),
+      updatedAt: DateTime(2026, 12, 10),
     ),
-    const QuestionPack(
+    QuestionPack(
       id: 'm2',
       name: 'Space Facts',
       description: 'Planets, stars and the missions that reached them.',
       category: 'Science & Nature',
       questionCount: 15,
+      authorId: 'me',
       author: 'You',
       isMine: true,
+      createdAt: DateTime(2026, 12, 9),
+      updatedAt: DateTime(2026, 12, 9),
     ),
-    const QuestionPack(
+    QuestionPack(
       id: 'm3',
       name: 'Ancient Egypt',
       description: 'Pharaohs, pyramids and everyday life on the Nile.',
       category: 'History',
       questionCount: 10,
+      authorId: 'me',
       author: 'You',
       isMine: true,
+      createdAt: DateTime(2026, 12, 8),
+      updatedAt: DateTime(2026, 12, 8),
     ),
-    const QuestionPack(
+    QuestionPack(
       id: 'm4',
       name: 'Capitals of the World',
       description: 'Can you name the capital of every country?',
       category: 'Geography',
       questionCount: 20,
+      authorId: 'me',
       author: 'You',
       isMine: true,
+      createdAt: DateTime(2026, 12, 7),
+      updatedAt: DateTime(2026, 12, 7),
     ),
-    const QuestionPack(
+    QuestionPack(
       id: 'm5',
       name: 'Coding Basics',
       description: 'Languages, algorithms and computer history.',
       category: 'Science: Computers',
       questionCount: 8,
+      authorId: 'me',
       author: 'You',
       isMine: true,
+      createdAt: DateTime(2026, 12, 6),
+      updatedAt: DateTime(2026, 12, 6),
     ),
   ];
 
   final List<QuestionPack> _sharedPacks = [
-    const QuestionPack(
+    QuestionPack(
       id: 's1',
       name: 'Football Legends',
       description: 'World Cups, record scorers and famous clubs.',
       category: 'Sports',
       questionCount: 14,
+      authorId: 'u-ezz',
       author: 'Ezz',
       isMine: false,
+      createdAt: DateTime(2026, 12, 5),
+      updatedAt: DateTime(2026, 12, 5),
     ),
-    const QuestionPack(
+    QuestionPack(
       id: 's2',
       name: '90s Hits',
       description: 'Bands, albums and songs from the nineties.',
       category: 'Entertainment: Music',
       questionCount: 10,
+      authorId: 'u-youssef',
       author: 'Youssef',
       isMine: false,
+      createdAt: DateTime(2026, 12, 4),
+      updatedAt: DateTime(2026, 12, 4),
     ),
-    const QuestionPack(
+    QuestionPack(
       id: 's3',
       name: 'Human Body',
       description: 'Bones, organs and how it all works together.',
       category: 'Science & Nature',
       questionCount: 12,
+      authorId: 'u-resha',
       author: 'Resha',
       isMine: false,
+      createdAt: DateTime(2026, 12, 3),
+      updatedAt: DateTime(2026, 12, 3),
     ),
-    const QuestionPack(
+    QuestionPack(
       id: 's4',
       name: 'Mixed Trivia',
       description: 'A bit of everything for a quick warm-up.',
       category: 'General Knowledge',
       questionCount: 25,
+      authorId: 'u-wello',
       author: 'Wello',
       isMine: false,
+      createdAt: DateTime(2026, 12, 2),
+      updatedAt: DateTime(2026, 12, 2),
     ),
-    const QuestionPack(
+    QuestionPack(
       id: 's5',
       name: 'Rivers & Mountains',
       description: 'The longest rivers and highest peaks on Earth.',
       category: 'Geography',
       questionCount: 9,
+      authorId: 'u-ezz',
       author: 'Ezz',
       isMine: false,
+      createdAt: DateTime(2026, 12, 1),
+      updatedAt: DateTime(2026, 12, 1),
     ),
   ];
 
@@ -143,6 +173,7 @@ class PacksViewModel extends ChangeNotifier {
   bool importByCode(String code) {
     final trimmed = code.trim().toUpperCase();
     if (trimmed.isEmpty) return false;
+    final now = DateTime.now();
     _sharedPacks.insert(
       0,
       QuestionPack(
@@ -151,8 +182,12 @@ class PacksViewModel extends ChangeNotifier {
         description: 'Imported with a share code.',
         category: 'General Knowledge',
         questionCount: 10,
+        authorId: 'u-friend',
         author: 'Friend',
         isMine: false,
+        shareCode: trimmed,
+        createdAt: now,
+        updatedAt: now,
       ),
     );
     notifyListeners();
