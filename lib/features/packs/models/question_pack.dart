@@ -10,6 +10,7 @@ class QuestionPack {
     required this.questionCount,
     required this.author,
     required this.isMine,
+    this.shareCode,
   });
 
   final String id;
@@ -22,9 +23,9 @@ class QuestionPack {
   /// true = in "My packs" (can edit / delete), false = shared with me.
   final bool isMine;
 
-  /// Dummy share code until packs are stored online (MS2).
-  String get shareCode =>
-      'QA-${id.toUpperCase().padRight(4, 'X').substring(0, 4)}';
+  /// Code friends use to import the pack, e.g. 'QA-7F3K'.
+  /// null until the pack has been shared once.
+  final String? shareCode;
 }
 
 /// Categories a pack can have (same names as the Open Trivia DB).
