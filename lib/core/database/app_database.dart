@@ -1,4 +1,7 @@
+import 'package:path/path.dart' as path;
 import 'package:sqflite_sqlcipher/sqflite.dart';
+
+import 'database_key.dart';
 
 class AppDatabase {
   AppDatabase({Future<Database> Function()? opener})
@@ -33,13 +36,33 @@ class AppDatabase {
     });
   }
 
-  // M2 uses temporary storage until M4 provides the secure key for disk.
-  static Future<Database> _open() => openDatabase(
-    inMemoryDatabasePath,
-    version: 1,
-    onConfigure: onConfigure,
-    onCreate: onCreate,
-  );
+  static Future<Database> _open() async {
+    final file = path.join(await getDatabasesPath(), 'quiz_arena.db');
+    final exists = await databaseExists(file);
+    final key = await DatabaseKey().read(allowCreation: !exists);
+
+    // Validate an existing file before giving SQLCipher write access.
+    if (exists) {
+      final check = await openDatabase(
+        file,
+        password: key,
+        readOnly: true,
+        singleInstance: false,
+      );
+      try {
+        await check.getVersion();
+      } finally {
+        await check.close();
+      }
+    }
+    return openDatabase(
+      file,
+      password: key,
+      version: 1,
+      onConfigure: onConfigure,
+      onCreate: onCreate,
+    );
+  }
 
   static Future<void> onConfigure(Database db) =>
       db.execute('PRAGMA foreign_keys = ON');
