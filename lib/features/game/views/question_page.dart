@@ -5,6 +5,8 @@ import 'package:provider/provider.dart';
 import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/voice_command_button.dart';
 import '../models/game_config.dart';
 import '../viewmodels/question_view_model.dart';
 import 'widgets/question_answer_option.dart';
@@ -34,6 +36,8 @@ class _QuestionView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<QuestionViewModel>();
+    final isPlaying = vm.phase == GamePhase.playing;
+
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
@@ -47,31 +51,56 @@ class _QuestionView extends StatelessWidget {
             icon: const Icon(Icons.close_rounded),
             onPressed: () => _confirmQuit(context),
           ),
-          title: Text('Question ${vm.questionNumber} / ${vm.totalQuestions}'),
+          title: isPlaying
+              ? Text('Question ${vm.questionNumber} / ${vm.totalQuestions}')
+              : null,
           actions: [
-            Icon(Icons.star_rounded, color: context.colors.tertiary),
-            Text('${vm.currentScore}', style: context.textStyles.titleLarge),
-            IconButton(
-              icon: const Icon(Icons.mic_rounded),
-              onPressed: () {},
-            ),
+            if (isPlaying) ...[
+              Icon(Icons.star_rounded, color: context.colors.tertiary),
+              Text('${vm.currentScore}', style: context.textStyles.titleLarge),
+            ],
+            const VoiceCommandButton(),
           ],
         ),
-        body: SafeArea(
-          child: Column(
-            children: [
-              LinearProgressIndicator(value: vm.progress),
-              Expanded(
-                child: ResponsiveLayout(
-                  phone: _buildPhone(context, vm),
-                  wide: _buildWide(context, vm),
-                ),
-              ),
-            ],
-          ),
-        ),
+        body: SafeArea(child: _buildBody(context, vm)),
       ),
     );
+  }
+
+  Widget _buildBody(BuildContext context, QuestionViewModel vm) {
+    switch (vm.phase) {
+      case GamePhase.loading:
+        return Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const CircularProgressIndicator(),
+              SizedBox(height: context.spacing.md),
+              Text('Getting questions…', style: context.textStyles.bodyLarge),
+            ],
+          ),
+        );
+      case GamePhase.error:
+        return EmptyState(
+          icon: Icons.cloud_off_rounded,
+          title: "Couldn't load questions",
+          message: vm.errorMessage ?? '',
+          actionLabel: 'Try again',
+          onAction: vm.retry,
+        );
+      case GamePhase.playing:
+        return Column(
+          children: [
+            LinearProgressIndicator(value: vm.progress),
+            Expanded(
+              child: ResponsiveLayout(
+                phone: _buildPhone(context, vm),
+                wide: _buildWide(context, vm),
+              ),
+            ),
+          ],
+        );
+    }
   }
 
   Widget _buildPhone(BuildContext context, QuestionViewModel vm) {

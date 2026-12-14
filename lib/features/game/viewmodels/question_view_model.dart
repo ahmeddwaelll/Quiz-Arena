@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
+import '../../../core/utils/ids.dart';
 import '../models/dummy_questions.dart';
 import '../models/game_config.dart';
 import '../models/game_result.dart';
@@ -17,10 +18,11 @@ enum AnswerState {
   disabled, // locked after answering
 }
 
+enum GamePhase { loading, error, playing }
+
 class QuestionViewModel extends ChangeNotifier {
   QuestionViewModel(this.config)
-      : questions = dummyQuestions.take(config.questionCount).toList(),
-        players = config.mode == GameMode.passAndPlay && config.players.isNotEmpty
+      : players = config.mode == GameMode.passAndPlay && config.players.isNotEmpty
             ? config.players
             : const ['You'] {
     for (final player in players) {
@@ -32,8 +34,12 @@ class QuestionViewModel extends ChangeNotifier {
   static const int secondsPerQuestion = 20;
 
   final GameConfig config;
-  final List<Question> questions;
   final List<String> players;
+  List<Question> questions = [];
+
+  GamePhase _phase = GamePhase.loading;
+  String? _errorMessage;
+  bool _disposed = false;
 
   int _currentIndex = 0;
   int _remainingSeconds = secondsPerQuestion;
@@ -51,6 +57,9 @@ class QuestionViewModel extends ChangeNotifier {
 
   Timer? _timer;
   final Random _random = Random();
+
+  GamePhase get phase => _phase;
+  String? get errorMessage => _errorMessage;
 
   Question get currentQuestion => questions[_currentIndex];
   int get remainingSeconds => _remainingSeconds;
@@ -94,7 +103,25 @@ class QuestionViewModel extends ChangeNotifier {
     return AnswerState.disabled;
   }
 
-  void start() => _startTimer();
+  Future<void> start() async {
+    _phase = GamePhase.loading;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      questions = await _loadQuestions();
+      if (_disposed) return;
+      _phase = GamePhase.playing;
+      _startTimer();
+    } catch (e) {
+      if (_disposed) return;
+      _phase = GamePhase.error;
+      _errorMessage = 'Something went wrong. Please try again.';
+    }
+    notifyListeners();
+  }
+
+  void retry() => start();
 
   void selectAnswer(int index) {
     if (_isRevealed || _removedOptions.contains(index)) return;
@@ -132,6 +159,7 @@ class QuestionViewModel extends ChangeNotifier {
 
     _timer?.cancel();
     _skipUsedBy.add(currentPlayer);
+    _streaks[currentPlayer] = 0;
     _record(chosenIndex: null, skipped: true);
     _goToNextQuestion();
   }
@@ -142,10 +170,18 @@ class QuestionViewModel extends ChangeNotifier {
   }
 
   GameResult buildResult() => GameResult(
+        id: newId(),
+        playedAt: DateTime.now(),
         config: config,
         answers: List.unmodifiable(_answers),
         scores: Map.unmodifiable(_scores),
       );
+
+  // TODO: replace with QuestionRepository.loadQuestions(config) when it exists.
+  Future<List<Question>> _loadQuestions() async {
+    await Future.delayed(const Duration(seconds: 1));
+    return dummyQuestions.take(config.questionCount).toList();
+  }
 
   int _pointsFor(int streak) {
     final points = 10 + _remainingSeconds;
@@ -204,6 +240,7 @@ class QuestionViewModel extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     _timer?.cancel();
     super.dispose();
   }

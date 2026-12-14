@@ -21,11 +21,15 @@ class AnswerRecord {
 
 class GameResult {
   const GameResult({
+    required this.id,
+    required this.playedAt,
     required this.config,
     required this.answers,
     required this.scores,
   });
 
+  final String id;
+  final DateTime playedAt;
   final GameConfig config;
   final List<AnswerRecord> answers;
   final Map<String, int> scores;
@@ -55,6 +59,8 @@ class GameResult {
       answers.where((a) => a.playerName == player).toList();
 
   GameResult forPlayer(String player) => GameResult(
+        id: id,
+        playedAt: playedAt,
         config: config,
         answers: answersFor(player),
         scores: {player: scores[player] ?? 0},

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_theme.dart';
+import '../repositories/auth_repository.dart';
 import '../validators.dart';
 import '../viewmodels/auth_view_model.dart';
 import 'widgets/auth_layout.dart';
@@ -22,7 +24,7 @@ class _LoginPageState extends State<LoginPage> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  final viewModel = AuthViewModel();
+  late final viewModel = AuthViewModel(context.read<AuthRepository>());
 
   @override
   void dispose() {
@@ -34,9 +36,17 @@ class _LoginPageState extends State<LoginPage> {
 
   Future<void> _logIn() async {
     if (!_formKey.currentState!.validate()) return; // show the errors
-    await viewModel.fakeSubmit(); // spinner for 1 second
-    if (!mounted) return; // the page may be gone after the wait
-    context.go(AppRoutes.home);
+    final bool ok = await viewModel.login(
+      _emailController.text.trim(),
+      _passwordController.text,
+    );
+    // mounted: the page may be gone after the wait.
+    if (ok && mounted) context.go(AppRoutes.home);
+  }
+
+  Future<void> _continueAsGuest() async {
+    final bool ok = await viewModel.continueAsGuest();
+    if (ok && mounted) context.go(AppRoutes.home);
   }
 
   @override
@@ -98,6 +108,16 @@ class _LoginPageState extends State<LoginPage> {
                       child: const Text('Forgot password?'),
                     ),
                   ),
+                  // The last error from Firebase, in red, until the next try.
+                  if (viewModel.errorMessage != null) ...[
+                    Text(
+                      viewModel.errorMessage!,
+                      style: context.textStyles.bodyMedium?.copyWith(
+                        color: context.colors.error,
+                      ),
+                    ),
+                    SizedBox(height: spacing.sm),
+                  ],
                   AuthSubmitButton(
                     label: 'Log in',
                     isLoading: viewModel.isLoading,
@@ -115,7 +135,8 @@ class _LoginPageState extends State<LoginPage> {
                     ],
                   ),
                   TextButton(
-                    onPressed: () => context.go(AppRoutes.home),
+                    // Off while signing in, so it can't run twice.
+                    onPressed: viewModel.isLoading ? null : _continueAsGuest,
                     child: const Text('Continue as guest'),
                   ),
                   Row(
