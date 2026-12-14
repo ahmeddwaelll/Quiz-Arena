@@ -40,7 +40,7 @@ void main() {
     repo = PackRepository(
       appDb,
       firestore,
-      FakeAuthRepository(),
+      FakeAuthRepository(db: appDb),
       PlayerRepository(firestore),
     );
   });
