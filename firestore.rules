@@ -25,9 +25,13 @@ service cloud.firestore {
       allow write: if isMe(uid);
     }
     match /challenges/{id} {
-      allow read: if signedIn() && (resource.data.fromId == request.auth.uid || resource.data.toId == request.auth.uid);
+      // resource == null: create() reads the id first to see if it already exists.
+      allow read: if signedIn() && (resource == null || resource.data.fromId == request.auth.uid || resource.data.toId == request.auth.uid);
       allow create: if signedIn() && request.resource.data.fromId == request.auth.uid;
-      allow update: if signedIn() && resource.data.toId == request.auth.uid;
+      // The friend may only fill in their score, once.
+      allow update: if signedIn() && resource.data.toId == request.auth.uid
+        && resource.data.toScore == null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['toScore', 'completedAt']);
       match /attempts/{uid} {
         allow read: if signedIn();
         allow create: if isMe(uid);   // no update: only the first attempt exists
