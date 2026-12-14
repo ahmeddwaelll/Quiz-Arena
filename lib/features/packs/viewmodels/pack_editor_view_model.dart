@@ -22,15 +22,7 @@ class DraftQuestion {
   /// null until the user picks the correct answer.
   int? correctIndex;
 
-  /// Req #4 rule: question text, four different non-empty options and
-  /// exactly one correct answer.
-  bool get isComplete {
-    final trimmed = options.map((o) => o.trim().toLowerCase()).toList();
-    return text.trim().isNotEmpty &&
-        trimmed.every((o) => o.isNotEmpty) &&
-        trimmed.toSet().length == 4 &&
-        correctIndex != null;
-  }
+  bool get isComplete => isCompleteQuestion(text, options, correctIndex);
 }
 
 /// Everything typed in the Pack Editor, so it survives rotation.

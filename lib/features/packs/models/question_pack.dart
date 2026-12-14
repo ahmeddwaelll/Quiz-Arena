@@ -41,6 +41,19 @@ class QuestionPack {
   final DateTime updatedAt;
 }
 
+/// Req #4 rule: question text, four different non-empty options and
+/// exactly one correct answer. Used by the editor and before saving.
+bool isCompleteQuestion(String text, List<String> options, int? correctIndex) {
+  final trimmed = options.map((o) => o.trim().toLowerCase()).toList();
+  return text.trim().isNotEmpty &&
+      trimmed.length == 4 &&
+      trimmed.every((o) => o.isNotEmpty) &&
+      trimmed.toSet().length == 4 &&
+      correctIndex != null &&
+      correctIndex >= 0 &&
+      correctIndex < 4;
+}
+
 /// Categories a pack can have (same names as the Open Trivia DB).
 const List<String> packCategories = [
   'General Knowledge',
