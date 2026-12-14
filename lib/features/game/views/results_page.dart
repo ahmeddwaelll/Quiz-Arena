@@ -190,7 +190,13 @@ class ResultsPage extends StatelessWidget {
       children: [
         Expanded(
           child: FilledButton.icon(
-            onPressed: () => context.go(AppRoutes.gameSetup, extra: result.config.mode),
+            onPressed: () {
+              final router = GoRouter.of(context);
+              router.go(AppRoutes.home);
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                router.push(AppRoutes.gameSetup, extra: result.config.mode);
+              });
+            },
             icon: const Icon(Icons.replay_rounded),
             label: const Text('Play again'),
           ),

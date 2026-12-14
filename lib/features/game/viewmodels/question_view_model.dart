@@ -132,6 +132,7 @@ class QuestionViewModel extends ChangeNotifier {
 
     _timer?.cancel();
     _skipUsedBy.add(currentPlayer);
+    _streaks[currentPlayer] = 0;
     _record(chosenIndex: null, skipped: true);
     _goToNextQuestion();
   }
@@ -142,6 +143,8 @@ class QuestionViewModel extends ChangeNotifier {
   }
 
   GameResult buildResult() => GameResult(
+        id: DateTime.now().microsecondsSinceEpoch.toString(),
+        playedAt: DateTime.now(),
         config: config,
         answers: List.unmodifiable(_answers),
         scores: Map.unmodifiable(_scores),

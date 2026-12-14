@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/voice_command_button.dart';
 import '../models/game_config.dart';
 import '../viewmodels/question_view_model.dart';
 import 'widgets/question_answer_option.dart';
@@ -51,10 +52,7 @@ class _QuestionView extends StatelessWidget {
           actions: [
             Icon(Icons.star_rounded, color: context.colors.tertiary),
             Text('${vm.currentScore}', style: context.textStyles.titleLarge),
-            IconButton(
-              icon: const Icon(Icons.mic_rounded),
-              onPressed: () {},
-            ),
+            const VoiceCommandButton(),
           ],
         ),
         body: SafeArea(
