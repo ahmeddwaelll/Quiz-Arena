@@ -3,7 +3,10 @@ import 'package:provider/provider.dart';
 
 import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../auth/repositories/auth_repository.dart';
+import '../../auth/repositories/player_repository.dart';
 import '../models/game_config.dart';
+import '../repositories/category_repository.dart';
 import '../viewmodels/game_setup_view_model.dart';
 import 'widgets/setup_category_picker.dart';
 import 'widgets/setup_difficulty_selector.dart';
@@ -21,7 +24,12 @@ class GameSetupPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (_) => GameSetupViewModel(initialMode),
+      create: (context) => GameSetupViewModel(
+        initialMode,
+        categoryRepository: context.read<CategoryRepository>(),
+        playerRepository: context.read<PlayerRepository>(),
+        auth: context.read<AuthRepository>(),
+      ),
       child: const _SetupView(),
     );
   }
@@ -43,14 +51,12 @@ List<Widget> _withGaps(List<Widget> items, double gap) {
   ];
 }
 
-List<Widget> _mainSections(GameMode mode) {
-  return [
-    if (mode != GameMode.customPack) const SetupModeSelector(),
-    const SetupCategoryPicker(),
-    const SetupDifficultySelector(),
-    const SetupQuestionCount(),
-  ];
-}
+const List<Widget> _mainSections = [
+  SetupModeSelector(),
+  SetupCategoryPicker(),
+  SetupDifficultySelector(),
+  SetupQuestionCount(),
+];
 
 Widget? _modeSection(GameMode mode) => switch (mode) {
   GameMode.passAndPlay => const SetupPlayers(),
@@ -86,7 +92,7 @@ class _PhoneBody extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: _withGaps([
-                ..._mainSections(mode),
+                ..._mainSections,
                 ?extra,
               ], context.spacing.lg),
             ),
@@ -123,7 +129,7 @@ class _WideBody extends StatelessWidget {
             padding: EdgeInsets.all(context.spacing.xl),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: _withGaps(_mainSections(mode), context.spacing.lg),
+              children: _withGaps(_mainSections, context.spacing.lg),
             ),
           ),
         ),

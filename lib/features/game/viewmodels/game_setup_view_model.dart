@@ -1,47 +1,85 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../core/network/api_exception.dart';
+import '../../auth/models/auth_exception.dart';
+import '../../auth/models/player.dart';
+import '../../auth/repositories/auth_repository.dart';
+import '../../auth/repositories/player_repository.dart';
+import '../models/category.dart';
 import '../models/game_config.dart';
+import '../repositories/category_repository.dart';
 
 class GameSetupViewModel extends ChangeNotifier {
-  GameSetupViewModel(GameMode initialMode) : mode = initialMode;
+  GameSetupViewModel(
+      GameMode initialMode, {
+        required CategoryRepository categoryRepository,
+        required PlayerRepository playerRepository,
+        required AuthRepository auth,
+      }) : mode = initialMode == GameMode.customPack ? GameMode.solo : initialMode,
+        _categoryRepository = categoryRepository,
+        _playerRepository = playerRepository,
+        _auth = auth {
+    loadCategories();
+  }
 
-  static const categories = [
-    'Any category',
-    'General Knowledge',
-    'Science & Nature',
-    'History',
-    'Geography',
-    'Sports',
-    'Entertainment: Film',
-    'Entertainment: Music',
-    'Science: Computers',
-  ];
+  static const anyCategory = 'Any category';
   static const difficulties = ['any', 'easy', 'medium', 'hard'];
-  static const friends = ['Ezz', 'Ashry', 'Resha', 'Wello'];
   static const quickCounts = [5, 10, 20, 50];
   static const minQuestions = 5;
   static const maxQuestions = 50;
   static const minPlayers = 2;
   static const maxPlayers = 4;
-  static const packName = 'My Movie Pack';
+
+  final CategoryRepository _categoryRepository;
+  final PlayerRepository _playerRepository;
+  final AuthRepository _auth;
 
   GameMode mode;
-  String category = categories.first;
+  String category = anyCategory;
+  int? categoryId;
   String difficulty = difficulties.first;
   int questionCount = 10;
   final List<String> players = ['', ''];
-  String? opponent;
+
+  bool categoriesLoading = true;
+  String? categoriesError;
+  List<Category> categories = const [];
+
+  String opponentQuery = '';
+  bool opponentSearching = false;
+  String? opponentError;
+  Player? opponent;
+
+  bool _disposed = false;
 
   static String difficultyLabel(String value) =>
       value[0].toUpperCase() + value.substring(1);
+
+  bool get isGuest => _auth.currentPlayer?.isGuest ?? false;
+
+  Future<void> loadCategories() async {
+    categoriesLoading = true;
+    categoriesError = null;
+    notifyListeners();
+    try {
+      categories = await _categoryRepository.getCategories();
+    } catch (e) {
+      categoriesError = ApiException.from(e).message;
+    }
+    categoriesLoading = false;
+    _notify();
+  }
+
+  Future<void> retryCategories() => loadCategories();
 
   void setMode(GameMode value) {
     mode = value;
     notifyListeners();
   }
 
-  void setCategory(String value) {
-    category = value;
+  void setCategory(int? id, String name) {
+    categoryId = id;
+    category = name;
     notifyListeners();
   }
 
@@ -72,9 +110,38 @@ class GameSetupViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  void setOpponent(String? value) {
-    opponent = value;
+  void setOpponentQuery(String value) {
+    opponentQuery = value;
+    if (opponent != null || opponentError != null) {
+      opponent = null;
+      opponentError = null;
+      notifyListeners();
+    }
+  }
+
+  Future<void> findOpponent() async {
+    final name = opponentQuery.trim();
+    if (name.isEmpty || opponentSearching) return;
+    opponentSearching = true;
+    opponentError = null;
+    opponent = null;
     notifyListeners();
+    try {
+      final player = await _playerRepository.findByNickname(name);
+      if (player == null) {
+        opponentError = "No player called '$name'";
+      } else if (player.id == _auth.currentPlayer?.id) {
+        opponentError = "You can't challenge yourself";
+      } else {
+        opponent = player;
+      }
+    } on AuthException catch (e) {
+      opponentError = e.message;
+    } catch (_) {
+      opponentError = 'Something went wrong. Please try again.';
+    }
+    opponentSearching = false;
+    _notify();
   }
 
   bool isDuplicate(int index) {
@@ -90,33 +157,42 @@ class GameSetupViewModel extends ChangeNotifier {
     GameMode.passAndPlay =>
     players.every((p) => p.trim().isNotEmpty) &&
         !List.generate(players.length, isDuplicate).contains(true),
-    GameMode.challenge => opponent != null,
+    GameMode.challenge => !isGuest && opponent != null,
     _ => true,
   };
 
   String? get startHint => switch (mode) {
     GameMode.passAndPlay when !canStart =>
     'Enter a different name for every player',
-    GameMode.challenge when !canStart => 'Choose an opponent',
+    GameMode.challenge when !isGuest && !canStart => 'Find an opponent first',
     _ => null,
   };
 
-  String get summary {
-    final first = mode == GameMode.customPack ? packName : category;
-    return '$first · ${difficultyLabel(difficulty)} · $questionCount questions';
-  }
+  String get summary =>
+      '$category · ${difficultyLabel(difficulty)} · $questionCount questions';
 
   GameConfig buildConfig() {
     return GameConfig(
       mode: mode,
-      category: mode == GameMode.customPack ? packName : category,
+      category: category,
+      categoryId: categoryId,
       difficulty: difficulty,
       questionCount: questionCount,
       players: mode == GameMode.passAndPlay
           ? players.map((p) => p.trim()).toList()
           : const [],
-      packName: mode == GameMode.customPack ? packName : null,
-      opponentName: mode == GameMode.challenge ? opponent : null,
+      opponentId: mode == GameMode.challenge ? opponent?.id : null,
+      opponentName: mode == GameMode.challenge ? opponent?.nickname : null,
     );
+  }
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 }
