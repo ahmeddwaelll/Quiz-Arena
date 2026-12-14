@@ -33,8 +33,14 @@ class _SharePackSheetState extends State<SharePackSheet> {
   // UI-only: which friends are ticked while the sheet is open.
   final Set<String> _selected = {};
 
+  // Dummy code for packs never shared; replaced by the code `share()`
+  // returns once packs are shared through Firestore.
+  late final String _code =
+      widget.pack.shareCode ??
+      'QA-${widget.pack.id.toUpperCase().padRight(4, 'X').substring(0, 4)}';
+
   void _copyCode() {
-    Clipboard.setData(ClipboardData(text: widget.pack.shareCode));
+    Clipboard.setData(ClipboardData(text: _code));
     ScaffoldMessenger.of(context)
         .showSnackBar(const SnackBar(content: Text('Code copied')));
   }
@@ -75,7 +81,7 @@ class _SharePackSheetState extends State<SharePackSheet> {
                   textAlign: TextAlign.center,
                 ),
                 SelectableText(
-                  widget.pack.shareCode,
+                  _code,
                   style: context.textStyles.displaySmall?.copyWith(
                     color: context.colors.primary,
                   ),

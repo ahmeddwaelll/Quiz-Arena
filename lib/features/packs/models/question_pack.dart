@@ -8,8 +8,12 @@ class QuestionPack {
     required this.description,
     required this.category,
     required this.questionCount,
+    required this.authorId,
     required this.author,
     required this.isMine,
+    this.shareCode,
+    required this.createdAt,
+    required this.updatedAt,
   });
 
   final String id;
@@ -17,14 +21,24 @@ class QuestionPack {
   final String description;
   final String category;
   final int questionCount;
+
+  /// Player uid of whoever made the pack.
+  final String authorId;
+
+  /// Author's nickname, shown as "by ..." on shared packs.
   final String author;
 
   /// true = in "My packs" (can edit / delete), false = shared with me.
   final bool isMine;
 
-  /// Dummy share code until packs are stored online (MS2).
-  String get shareCode =>
-      'QA-${id.toUpperCase().padRight(4, 'X').substring(0, 4)}';
+  /// Code friends use to import the pack, e.g. 'QA-7F3K'.
+  /// null until the pack has been shared once.
+  final String? shareCode;
+
+  final DateTime createdAt;
+
+  /// Lists are sorted by this, newest first.
+  final DateTime updatedAt;
 }
 
 /// Categories a pack can have (same names as the Open Trivia DB).
