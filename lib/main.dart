@@ -37,7 +37,7 @@ Widget buildApp({
 }) {
   final database = AppDatabase();
   final connectivity = ConnectivityService();
-  final auth = AuthRepository(firebaseAuth, firestore);
+  final auth = AuthRepository(firebaseAuth, firestore, database);
   final players = PlayerRepository(firestore);
   final leaderboard = LeaderboardRepository(firestore);
   final profile = ProfileRepository(database, auth);
