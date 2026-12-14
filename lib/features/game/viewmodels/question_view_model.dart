@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
+import '../../../core/utils/ids.dart';
 import '../models/dummy_questions.dart';
 import '../models/game_config.dart';
 import '../models/game_result.dart';
@@ -169,7 +170,7 @@ class QuestionViewModel extends ChangeNotifier {
   }
 
   GameResult buildResult() => GameResult(
-        id: DateTime.now().microsecondsSinceEpoch.toString(),
+        id: newId(),
         playedAt: DateTime.now(),
         config: config,
         answers: List.unmodifiable(_answers),
