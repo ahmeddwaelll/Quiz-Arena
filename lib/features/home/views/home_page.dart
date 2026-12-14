@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/voice_command_button.dart';
 import '../../game/models/game_config.dart';
 import '../viewmodels/home_view_model.dart';
 import 'widgets/daily_challenge_card.dart';
@@ -36,6 +37,7 @@ class _HomeView extends StatelessWidget {
           style: context.textStyles.titleLarge,
         ),
         actions: [
+          const VoiceCommandButton(),
           Padding(
             padding: EdgeInsets.only(right: context.spacing.md),
             child: CircleAvatar(
