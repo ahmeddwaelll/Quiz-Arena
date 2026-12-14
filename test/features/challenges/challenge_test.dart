@@ -3,27 +3,27 @@ import 'package:quiz_arena/features/challenges/models/challenge.dart';
 import 'package:quiz_arena/features/game/models/question.dart';
 
 Challenge _challenge({int? toScore, int questionCount = 1}) => Challenge(
-      id: 'm1',
-      fromId: 'a',
-      fromNickname: 'Sara',
-      toId: 'b',
-      toNickname: 'Omar',
-      category: 'History',
-      difficulty: 'easy',
-      questions: [
-        for (var i = 0; i < questionCount; i++)
-          Question(
-            text: 'Question $i',
-            options: ['A$i', 'B$i', 'C$i', 'D$i'],
-            correctIndex: i % 4,
-            category: 'History',
-            difficulty: 'easy',
-          ),
-      ],
-      fromScore: 210,
-      toScore: toScore,
-      createdAt: DateTime(2026, 12, 14, 10, 30),
-    );
+  id: 'm1',
+  fromId: 'a',
+  fromNickname: 'Sara',
+  toId: 'b',
+  toNickname: 'Omar',
+  category: 'History',
+  difficulty: 'easy',
+  questions: [
+    for (var i = 0; i < questionCount; i++)
+      Question(
+        text: 'Question $i',
+        options: ['A$i', 'B$i', 'C$i', 'D$i'],
+        correctIndex: i % 4,
+        category: 'History',
+        difficulty: 'easy',
+      ),
+  ],
+  fromScore: 210,
+  toScore: toScore,
+  createdAt: DateTime(2026, 12, 14, 10, 30),
+);
 
 void main() {
   test('CHL-01 toFirestore then fromFirestore keeps the challenge', () {
@@ -40,7 +40,10 @@ void main() {
     for (var i = 0; i < 10; i++) {
       expect(copy.questions[i].text, 'Question $i');
       expect(copy.questions[i].options, original.questions[i].options);
-      expect(copy.questions[i].correctIndex, original.questions[i].correctIndex);
+      expect(
+        copy.questions[i].correctIndex,
+        original.questions[i].correctIndex,
+      );
     }
   });
 
@@ -50,23 +53,25 @@ void main() {
     expect(compareScores(210, 210), ChallengeOutcome.draw);
   });
 
-  test('CHL-03 statusFor from each side, before and after the friend plays',
-      () {
-    final notPlayed = _challenge();
-    expect(notPlayed.isCompleted, isFalse);
-    expect(notPlayed.statusFor('a'), ChallengeStatus.waiting);
-    expect(notPlayed.statusFor('b'), ChallengeStatus.newChallenge);
+  test(
+    'CHL-03 statusFor from each side, before and after the friend plays',
+    () {
+      final notPlayed = _challenge();
+      expect(notPlayed.isCompleted, isFalse);
+      expect(notPlayed.statusFor('a'), ChallengeStatus.waiting);
+      expect(notPlayed.statusFor('b'), ChallengeStatus.newChallenge);
 
-    final friendWon = _challenge(toScore: 245);
-    expect(friendWon.statusFor('a'), ChallengeStatus.lost);
-    expect(friendWon.statusFor('b'), ChallengeStatus.won);
+      final friendWon = _challenge(toScore: 245);
+      expect(friendWon.statusFor('a'), ChallengeStatus.lost);
+      expect(friendWon.statusFor('b'), ChallengeStatus.won);
 
-    final friendLost = _challenge(toScore: 200);
-    expect(friendLost.statusFor('a'), ChallengeStatus.won);
-    expect(friendLost.statusFor('b'), ChallengeStatus.lost);
+      final friendLost = _challenge(toScore: 200);
+      expect(friendLost.statusFor('a'), ChallengeStatus.won);
+      expect(friendLost.statusFor('b'), ChallengeStatus.lost);
 
-    final tie = _challenge(toScore: 210);
-    expect(tie.statusFor('a'), ChallengeStatus.draw);
-    expect(tie.statusFor('b'), ChallengeStatus.draw);
-  });
+      final tie = _challenge(toScore: 210);
+      expect(tie.statusFor('a'), ChallengeStatus.draw);
+      expect(tie.statusFor('b'), ChallengeStatus.draw);
+    },
+  );
 }
