@@ -39,6 +39,58 @@ class QuestionPack {
 
   /// Lists are sorted by this, newest first.
   final DateTime updatedAt;
+
+  /// A `question_packs` row. [questionCount] isn't stored: it's counted.
+  Map<String, Object?> toMap() => {
+    'id': id,
+    'name': name,
+    'description': description,
+    'category': category,
+    'author_id': authorId,
+    'author_nickname': author,
+    'is_mine': isMine ? 1 : 0,
+    'share_code': shareCode,
+    'created_at': createdAt.millisecondsSinceEpoch,
+    'updated_at': updatedAt.millisecondsSinceEpoch,
+  };
+
+  /// From a `question_packs` row, plus `question_count` when the query
+  /// counted the questions.
+  factory QuestionPack.fromMap(Map<String, Object?> map) => QuestionPack(
+    id: map['id'] as String,
+    name: map['name'] as String,
+    description: map['description'] as String,
+    category: map['category'] as String,
+    questionCount: map['question_count'] as int? ?? 0,
+    authorId: map['author_id'] as String,
+    author: map['author_nickname'] as String,
+    isMine: map['is_mine'] == 1,
+    shareCode: map['share_code'] as String?,
+    createdAt: DateTime.fromMillisecondsSinceEpoch(map['created_at'] as int),
+    updatedAt: DateTime.fromMillisecondsSinceEpoch(map['updated_at'] as int),
+  );
+
+  QuestionPack copyWith({
+    String? id,
+    int? questionCount,
+    String? authorId,
+    String? author,
+    String? shareCode,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => QuestionPack(
+    id: id ?? this.id,
+    name: name,
+    description: description,
+    category: category,
+    questionCount: questionCount ?? this.questionCount,
+    authorId: authorId ?? this.authorId,
+    author: author ?? this.author,
+    isMine: isMine,
+    shareCode: shareCode ?? this.shareCode,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
 }
 
 /// Req #4 rule: question text, four different non-empty options and
