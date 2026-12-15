@@ -5,8 +5,12 @@ import 'package:provider/provider.dart';
 import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/voice_command_button.dart';
+import '../../auth/repositories/auth_repository.dart';
 import '../../game/models/game_config.dart';
+import '../../game/repositories/category_repository.dart';
+import '../repositories/home_repository.dart';
 import '../viewmodels/home_view_model.dart';
 import 'widgets/daily_challenge_card.dart';
 import 'widgets/game_mode_card.dart';
@@ -18,7 +22,11 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (_) => HomeViewModel(),
+      create: (context) => HomeViewModel(
+        homeRepository: context.read<HomeRepository>(),
+        categoryRepository: context.read<CategoryRepository>(),
+        auth: context.read<AuthRepository>(),
+      ),
       child: const _HomeView(),
     );
   }
@@ -48,12 +56,31 @@ class _HomeView extends StatelessWidget {
           ),
         ],
       ),
-      body: ResponsiveLayout(
-        phone: _PhoneBody(vm: vm),
-        wide: _WideBody(vm: vm),
-      ),
+      body: _body(context, vm),
     );
   }
+}
+
+Widget _body(BuildContext context, HomeViewModel vm) {
+  if (vm.loading) {
+    return const Center(child: CircularProgressIndicator());
+  }
+  if (vm.error != null) {
+    return EmptyState(
+      icon: Icons.cloud_off_rounded,
+      title: 'Something went wrong',
+      message: vm.error!,
+      actionLabel: 'Retry',
+      onAction: vm.retry,
+    );
+  }
+  return RefreshIndicator(
+    onRefresh: vm.refresh,
+    child: ResponsiveLayout(
+      phone: _PhoneBody(vm: vm),
+      wide: _WideBody(vm: vm),
+    ),
+  );
 }
 
 class _PhoneBody extends StatelessWidget {
@@ -64,6 +91,7 @@ class _PhoneBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: EdgeInsets.all(context.spacing.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -98,6 +126,7 @@ class _WideBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final cards = _modeCards(context);
     return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: EdgeInsets.all(context.spacing.xl),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -139,14 +168,20 @@ class _WideBody extends StatelessWidget {
 
 Widget _dailyCard(BuildContext context, HomeViewModel vm) {
   return DailyChallengeCard(
-    category: vm.dailyCategory,
-    difficulty: vm.dailyDifficulty,
+    category: vm.dailyCategory?.name,
+    difficulty: vm.dailyDifficultyLabel,
     questionCount: vm.dailyQuestionCount,
-    timeLeft: vm.dailyTimeLeft,
-    completed: vm.dailyCompleted,
+    timeLeft: vm.timeLeft,
     score: vm.dailyScore,
-    onPlay: () => context.push(AppRoutes.gameSetup, extra: GameMode.solo),
+    onPlay: () => _playDaily(context, vm),
   );
+}
+
+Future<void> _playDaily(BuildContext context, HomeViewModel vm) async {
+  final config = vm.dailyConfig;
+  if (config == null) return;
+  await context.push(AppRoutes.question, extra: config);
+  vm.refresh();
 }
 
 List<Widget> _modeCards(BuildContext context) {

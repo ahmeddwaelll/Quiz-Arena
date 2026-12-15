@@ -1,6 +1,6 @@
 import '../../game/models/category.dart';
 
-const dailyQuestionCount = 10;
+const dailyQuestionCountValue = 10;
 const dailyDifficulty = 'medium';
 
 DateTime dayOf(DateTime value) => DateTime(value.year, value.month, value.day);
