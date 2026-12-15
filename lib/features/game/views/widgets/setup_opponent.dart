@@ -47,9 +47,11 @@ class SetupOpponent extends StatelessWidget {
                 ),
               ),
               SizedBox(width: context.spacing.sm),
-              FilledButton(
-                onPressed: vm.opponentSearching ? null : vm.findOpponent,
-                child: Text(vm.opponentSearching ? 'Searching…' : 'Find'),
+              IntrinsicWidth(
+                child: FilledButton(
+                  onPressed: vm.opponentSearching ? null : vm.findOpponent,
+                  child: Text(vm.opponentSearching ? 'Searching…' : 'Find'),
+                ),
               ),
             ],
           ),
