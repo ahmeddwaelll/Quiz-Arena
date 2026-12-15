@@ -3,11 +3,12 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
+import '../../../core/network/api_exception.dart';
 import '../../../core/utils/ids.dart';
-import '../models/dummy_questions.dart';
 import '../models/game_config.dart';
 import '../models/game_result.dart';
 import '../models/question.dart';
+import '../repositories/question_repository.dart';
 
 enum AnswerState {
   normal, // before answering, tappable
@@ -21,7 +22,7 @@ enum AnswerState {
 enum GamePhase { loading, error, playing }
 
 class QuestionViewModel extends ChangeNotifier {
-  QuestionViewModel(this.config)
+  QuestionViewModel(this.config, this._questionRepository)
       : players = config.mode == GameMode.passAndPlay && config.players.isNotEmpty
             ? config.players
             : const ['You'] {
@@ -34,6 +35,7 @@ class QuestionViewModel extends ChangeNotifier {
   static const int secondsPerQuestion = 20;
 
   final GameConfig config;
+  final QuestionRepository _questionRepository;
   final List<String> players;
   List<Question> questions = [];
 
@@ -109,10 +111,14 @@ class QuestionViewModel extends ChangeNotifier {
     notifyListeners();
 
     try {
-      questions = await _loadQuestions();
+      questions = await _questionRepository.loadQuestions(config);
       if (_disposed) return;
       _phase = GamePhase.playing;
       _startTimer();
+    } on ApiException catch (e) {
+      if (_disposed) return;
+      _phase = GamePhase.error;
+      _errorMessage = e.message;
     } catch (e) {
       if (_disposed) return;
       _phase = GamePhase.error;
@@ -176,12 +182,6 @@ class QuestionViewModel extends ChangeNotifier {
         answers: List.unmodifiable(_answers),
         scores: Map.unmodifiable(_scores),
       );
-
-  // TODO: replace with QuestionRepository.loadQuestions(config) when it exists.
-  Future<List<Question>> _loadQuestions() async {
-    await Future.delayed(const Duration(seconds: 1));
-    return dummyQuestions.take(config.questionCount).toList();
-  }
 
   int _pointsFor(int streak) {
     final points = 10 + _remainingSeconds;

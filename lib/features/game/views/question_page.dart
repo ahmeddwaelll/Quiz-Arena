@@ -8,6 +8,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/voice_command_button.dart';
 import '../models/game_config.dart';
+import '../repositories/question_repository.dart';
 import '../viewmodels/question_view_model.dart';
 import 'widgets/question_answer_option.dart';
 import 'widgets/question_card.dart';
@@ -24,7 +25,9 @@ class QuestionPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (context) => QuestionViewModel(config)..start(),
+      create: (context) =>
+          QuestionViewModel(config, context.read<QuestionRepository>())
+            ..start(),
       child: const _QuestionView(),
     );
   }
