@@ -16,6 +16,7 @@ import 'features/auth/repositories/player_repository.dart';
 import 'features/challenges/repositories/challenge_repository.dart';
 import 'features/game/repositories/match_repository.dart';
 import 'features/leaderboard/repositories/leaderboard_repository.dart';
+import 'features/packs/repositories/pack_repository.dart';
 import 'features/profile/repositories/profile_repository.dart';
 import 'firebase_options.dart';
 
@@ -46,6 +47,7 @@ Widget buildApp({
   final profile = ProfileRepository(database, auth);
   final challenges = ChallengeRepository(firestore);
   final matches = MatchRepository(database, auth);
+  final packs = PackRepository(database, firestore, auth, players);
   // Uploads games saved offline now and whenever the connection comes back.
   final sync = SyncService(
     database,
@@ -67,6 +69,7 @@ Widget buildApp({
       Provider.value(value: profile),
       Provider.value(value: challenges),
       Provider.value(value: matches),
+      Provider.value(value: packs),
       Provider.value(value: sync),
       ChangeNotifierProvider(create: (_) => ThemeViewModel(preferences)),
     ],
