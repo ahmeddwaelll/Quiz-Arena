@@ -15,8 +15,12 @@ class PackCard extends StatelessWidget {
   });
 
   final QuestionPack pack;
-  final VoidCallback onPlay;
-  final VoidCallback onShare;
+
+  /// null = can't be played yet (fewer than 5 questions).
+  final VoidCallback? onPlay;
+
+  /// null = sharing not allowed (guests); the menu hides the item.
+  final VoidCallback? onShare;
 
   /// Only given for my own packs; the menu hides the item when null.
   final VoidCallback? onEdit;
@@ -62,7 +66,13 @@ class PackCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                _PackMenu(onEdit: onEdit, onShare: onShare, onDelete: onDelete),
+                // A guest's shared pack has no actions: no empty menu.
+                if (onEdit != null || onShare != null || onDelete != null)
+                  _PackMenu(
+                    onEdit: onEdit,
+                    onShare: onShare,
+                    onDelete: onDelete,
+                  ),
               ],
             ),
             SizedBox(height: spacing.sm),
@@ -94,6 +104,16 @@ class PackCard extends StatelessWidget {
               icon: const Icon(Icons.play_arrow_rounded),
               label: const Text('Play'),
             ),
+            if (onPlay == null)
+              Padding(
+                padding: EdgeInsets.only(top: spacing.xs),
+                child: Text(
+                  'Add at least 5 questions to play',
+                  style: context.textStyles.bodySmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+              ),
           ],
         ),
       ),
@@ -105,10 +125,10 @@ enum _PackAction { edit, share, delete }
 
 /// The ⋮ menu. Edit and Delete only appear for my own packs.
 class _PackMenu extends StatelessWidget {
-  const _PackMenu({this.onEdit, required this.onShare, this.onDelete});
+  const _PackMenu({this.onEdit, this.onShare, this.onDelete});
 
   final VoidCallback? onEdit;
-  final VoidCallback onShare;
+  final VoidCallback? onShare;
   final VoidCallback? onDelete;
 
   @override
@@ -118,7 +138,7 @@ class _PackMenu extends StatelessWidget {
       icon: const Icon(Icons.more_vert_rounded),
       onSelected: (action) => switch (action) {
         _PackAction.edit => onEdit?.call(),
-        _PackAction.share => onShare(),
+        _PackAction.share => onShare?.call(),
         _PackAction.delete => onDelete?.call(),
       },
       itemBuilder: (context) => [
@@ -130,13 +150,14 @@ class _PackMenu extends StatelessWidget {
               title: Text('Edit'),
             ),
           ),
-        const PopupMenuItem(
-          value: _PackAction.share,
-          child: ListTile(
-            leading: Icon(Icons.share_rounded),
-            title: Text('Share'),
+        if (onShare != null)
+          const PopupMenuItem(
+            value: _PackAction.share,
+            child: ListTile(
+              leading: Icon(Icons.share_rounded),
+              title: Text('Share'),
+            ),
           ),
-        ),
         if (onDelete != null)
           PopupMenuItem(
             value: _PackAction.delete,

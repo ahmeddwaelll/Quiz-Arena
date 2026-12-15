@@ -7,8 +7,11 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/voice_command_button.dart';
+import '../../auth/repositories/auth_repository.dart';
 import '../../game/models/game_config.dart';
+import '../../game/repositories/question_repository.dart';
 import '../models/question_pack.dart';
+import '../repositories/pack_repository.dart';
 import '../viewmodels/packs_view_model.dart';
 import 'widgets/pack_card.dart';
 import 'widgets/share_pack_sheet.dart';
@@ -21,7 +24,10 @@ class PacksPage extends StatelessWidget {
   Widget build(BuildContext context) {
     // Provided above the layout switch, so rotating keeps the state.
     return ChangeNotifierProvider(
-      create: (_) => PacksViewModel(),
+      create: (context) => PacksViewModel(
+        context.read<PackRepository>(),
+        isGuest: context.read<AuthRepository>().currentPlayer?.isGuest ?? true,
+      )..load(),
       child: const _PacksView(),
     );
   }
@@ -71,30 +77,34 @@ class _PacksViewState extends State<_PacksView>
           ],
         ),
       ),
-      body: TabBarView(
-        controller: _tabs,
-        children: [
-          vm.myPacks.isEmpty
-              ? EmptyState(
-                  icon: Icons.style_rounded,
-                  title: 'No packs yet',
-                  message: 'Write your own questions and play them.',
-                  actionLabel: 'Create your first pack',
-                  onAction: () => _openEditor(context),
-                )
-              : _PackCollection(packs: vm.myPacks),
-          vm.sharedPacks.isEmpty
-              ? const EmptyState(
-                  icon: Icons.people_outline_rounded,
-                  title: 'Nothing shared yet',
-                  message: 'Packs your friends share with you appear here.',
-                )
-              : _PackCollection(packs: vm.sharedPacks),
-        ],
-      ),
+      body: vm.loading
+          ? const Center(child: CircularProgressIndicator())
+          : vm.error != null
+          ? EmptyState(
+              icon: Icons.error_outline_rounded,
+              title: 'Something went wrong',
+              message: vm.error!,
+              actionLabel: 'Try again',
+              onAction: vm.load,
+            )
+          : TabBarView(
+              controller: _tabs,
+              children: [
+                vm.myPacks.isEmpty
+                    ? EmptyState(
+                        icon: Icons.style_rounded,
+                        title: 'No packs yet',
+                        message: 'Write your own questions and play them.',
+                        actionLabel: 'Create your first pack',
+                        onAction: () => _openEditor(context, vm),
+                      )
+                    : _PackCollection(packs: vm.myPacks),
+                _SharedTab(vm: vm),
+              ],
+            ),
       floatingActionButton: onMyPacks
           ? FloatingActionButton.extended(
-              onPressed: () => _openEditor(context),
+              onPressed: () => _openEditor(context, vm),
               icon: const Icon(Icons.add_rounded),
               label: const Text('New pack'),
             )
@@ -124,8 +134,7 @@ Future<void> _showImportDialog(BuildContext context, PacksViewModel vm) async {
           prefixIcon: Icon(Icons.qr_code_rounded),
         ),
         onChanged: (value) => code = value,
-        onSubmitted: (_) =>
-            Navigator.of(dialogContext).pop(vm.importByCode(code)),
+        onSubmitted: (_) => Navigator.of(dialogContext).pop(true),
       ),
       actions: [
         TextButton(
@@ -133,17 +142,17 @@ Future<void> _showImportDialog(BuildContext context, PacksViewModel vm) async {
           child: const Text('Cancel'),
         ),
         TextButton(
-          onPressed: () =>
-              Navigator.of(dialogContext).pop(vm.importByCode(code)),
+          onPressed: () => Navigator.of(dialogContext).pop(true),
           child: const Text('Add'),
         ),
       ],
     ),
   );
-  if (added == true && context.mounted) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Pack added')));
-  }
+  if (added != true) return;
+  final error = await vm.importByCode(code);
+  if (!context.mounted) return;
+  ScaffoldMessenger.of(context)
+      .showSnackBar(SnackBar(content: Text(error ?? 'Pack added')));
 }
 
 /// Confirms, deletes, then offers Undo in a SnackBar.
@@ -172,7 +181,8 @@ Future<void> _confirmDelete(
   );
   if (confirmed != true || !context.mounted) return;
 
-  vm.deletePack(pack);
+  await vm.deletePack(pack);
+  if (!context.mounted) return;
   ScaffoldMessenger.of(context).showSnackBar(
     SnackBar(
       content: Text('"${pack.name}" deleted'),
@@ -182,8 +192,65 @@ Future<void> _confirmDelete(
 }
 
 /// Opens the editor; with [pack] it edits that pack, otherwise a new one.
-void _openEditor(BuildContext context, [QuestionPack? pack]) {
-  context.push(AppRoutes.packEditor, extra: pack);
+/// The lists are read again afterwards, to show what was saved.
+Future<void> _openEditor(
+  BuildContext context,
+  PacksViewModel vm, [
+  QuestionPack? pack,
+]) async {
+  await context.push(AppRoutes.packEditor, extra: pack);
+  await vm.load();
+}
+
+/// "Shared with me": pull down to fetch packs friends shared.
+class _SharedTab extends StatelessWidget {
+  const _SharedTab({required this.vm});
+
+  final PacksViewModel vm;
+
+  @override
+  Widget build(BuildContext context) {
+    final spacing = context.spacing;
+    final note = vm.sharedError;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (note != null)
+          Container(
+            color: context.colors.surfaceContainerHighest,
+            padding: EdgeInsets.all(spacing.sm),
+            child: Row(
+              children: [
+                const Icon(Icons.cloud_off_rounded),
+                SizedBox(width: spacing.sm),
+                Expanded(
+                  child: Text(note, style: context.textStyles.bodySmall),
+                ),
+              ],
+            ),
+          ),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: vm.refreshShared,
+            child: vm.sharedPacks.isEmpty
+                // Scrollable, so pull-to-refresh works on the empty list too.
+                ? ListView(
+                    children: const [
+                      EmptyState(
+                        icon: Icons.people_outline_rounded,
+                        title: 'Nothing shared yet',
+                        message:
+                            'Packs your friends share with you appear here. '
+                            'Pull down to check again.',
+                      ),
+                    ],
+                  )
+                : _PackCollection(packs: vm.sharedPacks),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 /// Phone: one column of cards. Wide: 2 columns (3 when very wide).
@@ -242,11 +309,27 @@ class _PackCollection extends StatelessWidget {
     return PackCard(
       key: ValueKey(pack.id),
       pack: pack,
-      onPlay: () =>
-          context.push(AppRoutes.gameSetup, extra: GameMode.customPack),
-      onShare: () =>
-          showSharePackSheet(context, pack: pack, friends: vm.friends),
-      onEdit: pack.isMine ? () => _openEditor(context, pack) : null,
+      // Straight to the game: a pack has its own questions and category.
+      onPlay: pack.questionCount < QuestionRepository.minQuestions
+          ? null
+          : () => context.push(
+              AppRoutes.question,
+              extra: GameConfig(
+                mode: GameMode.customPack,
+                packId: pack.id,
+                packName: pack.name,
+                category: pack.category,
+                questionCount: pack.questionCount,
+              ),
+            ),
+      onShare: pack.isMine && !vm.isGuest
+          ? () => showSharePackSheet(
+              context,
+              pack: pack,
+              onShare: (nicknames) => vm.share(pack, nicknames),
+            )
+          : null,
+      onEdit: pack.isMine ? () => _openEditor(context, vm, pack) : null,
       onDelete: pack.isMine ? () => _confirmDelete(context, vm, pack) : null,
     );
   }
