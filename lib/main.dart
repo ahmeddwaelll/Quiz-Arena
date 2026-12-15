@@ -6,7 +6,9 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
+import 'core/config/app_config.dart';
 import 'core/database/app_database.dart';
+import 'core/network/dio_client.dart';
 import 'core/router/app_router.dart';
 import 'core/sync/connectivity_service.dart';
 import 'core/sync/sync_service.dart';
@@ -14,7 +16,10 @@ import 'core/theme/theme_view_model.dart';
 import 'features/auth/repositories/auth_repository.dart';
 import 'features/auth/repositories/player_repository.dart';
 import 'features/challenges/repositories/challenge_repository.dart';
+import 'features/game/repositories/category_repository.dart';
 import 'features/game/repositories/match_repository.dart';
+import 'features/game/repositories/question_repository.dart';
+import 'features/home/repositories/home_repository.dart';
 import 'features/leaderboard/repositories/leaderboard_repository.dart';
 import 'features/packs/repositories/pack_repository.dart';
 import 'features/profile/repositories/profile_repository.dart';
@@ -48,6 +53,10 @@ Widget buildApp({
   final challenges = ChallengeRepository(firestore);
   final matches = MatchRepository(database, auth);
   final packs = PackRepository(database, firestore, auth, players);
+  final dio = createDio(AppConfig.fromEnvironment());
+  final categories = CategoryRepository(dio, database);
+  final questions = QuestionRepository(dio, database, challenges, packs);
+  final home = HomeRepository(database, auth);
   // Uploads games saved offline now and whenever the connection comes back.
   final sync = SyncService(
     database,
@@ -70,6 +79,9 @@ Widget buildApp({
       Provider.value(value: challenges),
       Provider.value(value: matches),
       Provider.value(value: packs),
+      Provider.value(value: categories),
+      Provider.value(value: questions),
+      Provider.value(value: home),
       Provider.value(value: sync),
       ChangeNotifierProvider(create: (_) => ThemeViewModel(preferences)),
     ],
