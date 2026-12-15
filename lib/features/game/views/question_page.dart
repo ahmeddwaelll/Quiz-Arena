@@ -103,7 +103,7 @@ class _QuestionView extends StatelessWidget {
               ),
             ),
             TextButton(
-              onPressed: () => context.go(AppRoutes.home),
+              onPressed: () => context.pop(),
               child: const Text('Back'),
             ),
             SizedBox(height: context.spacing.lg),
@@ -278,7 +278,7 @@ class _QuestionView extends StatelessWidget {
     );
 
     if (quit == true && context.mounted) {
-      context.go(AppRoutes.home);
+      context.pop();
     }
   }
 }
