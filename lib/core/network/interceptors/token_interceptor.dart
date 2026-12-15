@@ -75,7 +75,17 @@ class TokenInterceptor extends Interceptor {
       '/api_token.php',
       queryParameters: {'command': 'request'},
     );
-    return response.data['token'] as String;
+    final data = response.data;
+    final token = data is Map ? data['token'] : null;
+    if (token is! String) {
+      // No token in the reply: fail like any other network error.
+      throw DioException(
+        requestOptions: response.requestOptions,
+        response: response,
+        message: 'The API did not send a session token.',
+      );
+    }
+    return token;
   }
 
   Future<void> _resetToken() async {
