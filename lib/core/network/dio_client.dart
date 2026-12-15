@@ -17,14 +17,16 @@ Dio createDio(AppConfig config) {
     ),
   );
 
-  // Order matters. Retry is first so its 5 s wait happens before anything
-  // else and it sees raw timeouts and response_code 5. Token is second so it
-  // can repair response_code 3/4 before they are turned into errors. Error
-  // mapping is third, when only real errors are left. Logging is last so it
-  // logs what is really sent, and it is only added in dev.
+  // Order matters. Token is first so it gets the session token before the
+  // retry interceptor spaces the question request: the two then go out 5 s
+  // apart, as the API wants. Retry is second: it still sees raw timeouts and
+  // response_code 5. Token also repairs response_code 3/4 before they are
+  // turned into errors. Error mapping is third, when only real errors are
+  // left. Logging is last so it logs what is really sent, and it is only
+  // added in dev.
   dio.interceptors.addAll([
-    RetryInterceptor(dio, minGap: config.requestGap),
     TokenInterceptor(dio),
+    RetryInterceptor(dio, minGap: config.requestGap),
     ErrorMappingInterceptor(),
     if (config.enableLogging) LoggingInterceptor(),
   ]);
