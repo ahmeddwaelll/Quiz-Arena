@@ -9,9 +9,12 @@ import 'app.dart';
 import 'core/database/app_database.dart';
 import 'core/router/app_router.dart';
 import 'core/sync/connectivity_service.dart';
+import 'core/sync/sync_service.dart';
 import 'core/theme/theme_view_model.dart';
 import 'features/auth/repositories/auth_repository.dart';
 import 'features/auth/repositories/player_repository.dart';
+import 'features/challenges/repositories/challenge_repository.dart';
+import 'features/game/repositories/match_repository.dart';
 import 'features/leaderboard/repositories/leaderboard_repository.dart';
 import 'features/profile/repositories/profile_repository.dart';
 import 'firebase_options.dart';
@@ -41,6 +44,17 @@ Widget buildApp({
   final players = PlayerRepository(firestore);
   final leaderboard = LeaderboardRepository(firestore);
   final profile = ProfileRepository(database, auth);
+  final challenges = ChallengeRepository(firestore);
+  final matches = MatchRepository(database, auth);
+  // Uploads games saved offline now and whenever the connection comes back.
+  final sync = SyncService(
+    database,
+    connectivity,
+    leaderboard,
+    challenges,
+    matches,
+    auth,
+  )..start();
   final router = createAppRouter();
 
   return MultiProvider(
@@ -51,6 +65,9 @@ Widget buildApp({
       Provider.value(value: players),
       Provider.value(value: leaderboard),
       Provider.value(value: profile),
+      Provider.value(value: challenges),
+      Provider.value(value: matches),
+      Provider.value(value: sync),
       ChangeNotifierProvider(create: (_) => ThemeViewModel(preferences)),
     ],
     child: QuizArenaApp(router: router, database: database),
