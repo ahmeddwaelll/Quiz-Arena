@@ -77,15 +77,7 @@ class PackRepository {
     QuestionPack pack,
     List<Question> questions,
   ) async {
-    for (var i = 0; i < questions.length; i++) {
-      final q = questions[i];
-      if (!isCompleteQuestion(q.text, q.options, q.correctIndex)) {
-        throw PackException(
-          'Question ${i + 1} needs text, 4 different answers '
-          'and a correct answer',
-        );
-      }
-    }
+    checkQuestions(questions);
 
     final now = DateTime.now();
     final isNew = pack.id.isEmpty;
@@ -129,6 +121,19 @@ class PackRepository {
       }
     });
     return saved;
+  }
+
+  /// Throws [PackException] for the first incomplete question.
+  static void checkQuestions(List<Question> questions) {
+    for (var i = 0; i < questions.length; i++) {
+      final q = questions[i];
+      if (!isCompleteQuestion(q.text, q.options, q.correctIndex)) {
+        throw PackException(
+          'Question ${i + 1} needs text, 4 different answers '
+          'and a correct answer',
+        );
+      }
+    }
   }
 
   /// Its questions are deleted too (ON DELETE CASCADE).
