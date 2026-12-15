@@ -1,1 +1,24 @@
-{"flutter":{"platforms":{"android":{"default":{"projectId":"quiz-arena-grp13","appId":"1:93791012150:android:6b44df0a135c93b673df97","fileOutput":"android/app/google-services.json"}},"dart":{"lib/firebase_options.dart":{"projectId":"quiz-arena-grp13","configurations":{"android":"1:93791012150:android:6b44df0a135c93b673df97"}}}}}}
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "quiz-arena-grp13",
+          "appId": "1:93791012150:android:6b44df0a135c93b673df97",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "quiz-arena-grp13",
+          "configurations": {
+            "android": "1:93791012150:android:6b44df0a135c93b673df97"
+          }
+        }
+      }
+    }
+  },
+  "firestore": {
+    "rules": "firestore.rules"
+  }
+}

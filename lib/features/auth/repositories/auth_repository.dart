@@ -1,31 +1,38 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:sqflite_sqlcipher/sqflite.dart';
 
+import '../../../core/database/app_database.dart';
 import '../models/auth_exception.dart';
 import '../models/player.dart';
 
 /// The only class that talks to Firebase for accounts.
 /// Pages and view-models ask this class, never Firebase directly.
 ///
+/// The signed-in player is also kept in the phone database (`players`),
+/// so the app starts offline and every saved match has its player row.
+///
 /// Every failure is thrown as an [AuthException] with a friendly message.
-// ponytail: Firebase only for now. Save the player in SQLite too when
-// the app database exists, so restoreSession also works fully offline.
 class AuthRepository {
-  // Firebase is given from outside, so tests can pass fakes.
-  AuthRepository(this._auth, this._firestore);
+  // Firebase and the database are given from outside, so tests can pass fakes.
+  AuthRepository(this._auth, this._firestore, this._db);
 
   final FirebaseAuth _auth;
   final FirebaseFirestore _firestore;
+  final AppDatabase _db;
 
   /// The signed-in player, or null when nobody is signed in.
   Player? currentPlayer;
 
-  /// At app start: Firebase remembers the sign-in,
-  /// so if a user is still there, load their profile.
+  /// At app start: Firebase remembers the sign-in, so if a user is still
+  /// there, take their profile from the phone (works offline), or else
+  /// from Firestore.
   Future<Player?> restoreSession() async {
     final User? user = _auth.currentUser;
     if (user == null) return null;
-    return currentPlayer = await _loadPlayer(user);
+    final Player? saved = await _localPlayer(user.uid);
+    if (saved != null) return currentPlayer = saved;
+    return _remember(await _loadPlayer(user));
   }
 
   Future<Player> signIn({
@@ -37,7 +44,15 @@ class AuthRepository {
         email: email,
         password: password,
       );
-      return currentPlayer = await _loadPlayer(credential.user!);
+      final User user = credential.user!;
+      try {
+        return await _remember(await _loadPlayer(user));
+      } on AuthException {
+        // The profile couldn't be read (e.g. offline): use the saved one.
+        final Player? saved = await _localPlayer(user.uid);
+        if (saved == null) rethrow;
+        return currentPlayer = saved;
+      }
     } on FirebaseAuthException catch (e) {
       throw AuthException.fromFirebase(e);
     }
@@ -91,20 +106,23 @@ class AuthRepository {
       throw AuthException.nicknameTaken;
     }
 
-    return currentPlayer = Player(
-      id: user.uid,
-      nickname: name,
-      email: email,
-      isGuest: false,
-      createdAt: DateTime.now(),
+    return _remember(
+      Player(
+        id: user.uid,
+        nickname: name,
+        email: email,
+        isGuest: false,
+        createdAt: DateTime.now(),
+      ),
     );
   }
 
   /// Anonymous sign-in. The guest gets a uid but no email.
+  /// No Firestore profile, but a phone row: their matches point to it.
   Future<Player> signInAsGuest() async {
     try {
       final credential = await _auth.signInAnonymously();
-      return currentPlayer = _guest(credential.user!);
+      return await _remember(_guest(credential.user!));
     } on FirebaseAuthException catch (e) {
       throw AuthException.fromFirebase(e);
     }
@@ -134,6 +152,42 @@ class AuthRepository {
       throw AuthException.fromFirestore(e);
     }
   }
+
+  /// Saves [player] on the phone (insert or replace) and makes it current.
+  Future<Player> _remember(Player player) async {
+    try {
+      final db = await _db.database;
+      await db.insert(
+        'players',
+        player.toMap(),
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    } on DatabaseException {
+      throw _unknown;
+    }
+    return currentPlayer = player;
+  }
+
+  /// The player saved on the phone, or null if this uid has no row.
+  Future<Player?> _localPlayer(String uid) async {
+    try {
+      final db = await _db.database;
+      final rows = await db.query(
+        'players',
+        where: 'id = ?',
+        whereArgs: [uid],
+        limit: 1,
+      );
+      return rows.isEmpty ? null : Player.fromMap(rows.first);
+    } on DatabaseException {
+      throw _unknown;
+    }
+  }
+
+  static const _unknown = AuthException(
+    AuthErrorType.unknown,
+    'Something went wrong. Please try again.',
+  );
 
   Player _guest(User user) {
     return Player(

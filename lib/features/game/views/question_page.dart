@@ -4,14 +4,20 @@ import 'package:provider/provider.dart';
 
 import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/router/app_routes.dart';
+import '../../../core/sync/sync_service.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/voice_command_button.dart';
 import '../models/game_config.dart';
+import '../repositories/match_repository.dart';
+import '../repositories/question_repository.dart';
 import '../viewmodels/question_view_model.dart';
 import 'widgets/question_answer_option.dart';
 import 'widgets/question_card.dart';
 import 'widgets/question_feedback.dart';
 import 'widgets/question_lifelines.dart';
 import 'widgets/question_timer.dart';
+import 'widgets/question_turn_and_streak.dart';
 
 
 class QuestionPage extends StatelessWidget {
@@ -22,7 +28,12 @@ class QuestionPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (context) => QuestionViewModel(config)..start(),
+      create: (context) => QuestionViewModel(
+        config,
+        context.read<QuestionRepository>(),
+        context.read<MatchRepository>(),
+        context.read<SyncService>(),
+      )..start(),
       child: const _QuestionView(),
     );
   }
@@ -34,6 +45,9 @@ class _QuestionView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final vm = context.watch<QuestionViewModel>();
+    final isPlaying =
+        vm.phase == GamePhase.playing || vm.phase == GamePhase.finished;
+
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
@@ -47,31 +61,68 @@ class _QuestionView extends StatelessWidget {
             icon: const Icon(Icons.close_rounded),
             onPressed: () => _confirmQuit(context),
           ),
-          title: Text('Question ${vm.questionNumber} / ${vm.totalQuestions}'),
+          title: isPlaying
+              ? Text('Question ${vm.questionNumber} / ${vm.totalQuestions}')
+              : null,
           actions: [
-            Icon(Icons.star_rounded, color: context.colors.tertiary),
-            Text('${vm.currentScore}', style: context.textStyles.titleLarge),
-            IconButton(
-              icon: const Icon(Icons.mic_rounded),
-              onPressed: () {},
-            ),
+            if (isPlaying) ...[
+              Icon(Icons.star_rounded, color: context.colors.tertiary),
+              Text('${vm.currentScore}', style: context.textStyles.titleLarge),
+            ],
+            const VoiceCommandButton(),
           ],
         ),
-        body: SafeArea(
-          child: Column(
-            children: [
-              LinearProgressIndicator(value: vm.progress),
-              Expanded(
-                child: ResponsiveLayout(
-                  phone: _buildPhone(context, vm),
-                  wide: _buildWide(context, vm),
-                ),
-              ),
-            ],
-          ),
-        ),
+        body: SafeArea(child: _buildBody(context, vm)),
       ),
     );
+  }
+
+  Widget _buildBody(BuildContext context, QuestionViewModel vm) {
+    switch (vm.phase) {
+      case GamePhase.loading:
+        return Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const CircularProgressIndicator(),
+              SizedBox(height: context.spacing.md),
+              Text('Getting questions…', style: context.textStyles.bodyLarge),
+            ],
+          ),
+        );
+      case GamePhase.error:
+        return Column(
+          children: [
+            Expanded(
+              child: EmptyState(
+                icon: Icons.cloud_off_rounded,
+                title: "Couldn't load questions",
+                message: vm.errorMessage ?? '',
+                actionLabel: 'Try again',
+                onAction: vm.retry,
+              ),
+            ),
+            TextButton(
+              onPressed: () => context.pop(),
+              child: const Text('Back'),
+            ),
+            SizedBox(height: context.spacing.lg),
+          ],
+        );
+      case GamePhase.playing:
+      case GamePhase.finished:
+        return Column(
+          children: [
+            LinearProgressIndicator(value: vm.progress),
+            Expanded(
+              child: ResponsiveLayout(
+                phone: _buildPhone(context, vm),
+                wide: _buildWide(context, vm),
+              ),
+            ),
+          ],
+        );
+    }
   }
 
   Widget _buildPhone(BuildContext context, QuestionViewModel vm) {
@@ -81,7 +132,7 @@ class _QuestionView extends StatelessWidget {
       padding: EdgeInsets.all(context.spacing.md),
       child: Column(
         children: [
-          _buildTurnAndStreak(context, vm),
+          _buildTurnAndStreak(vm),
           _buildTimer(vm),
           gap,
           QuestionCard(question: vm.currentQuestion),
@@ -109,7 +160,7 @@ class _QuestionView extends StatelessWidget {
             padding: EdgeInsets.all(context.spacing.md),
             child: Column(
               children: [
-                _buildTurnAndStreak(context, vm),
+                _buildTurnAndStreak(vm),
                 _buildTimer(vm),
                 gap,
                 QuestionCard(question: vm.currentQuestion),
@@ -166,16 +217,10 @@ class _QuestionView extends StatelessWidget {
     );
   }
 
-  Widget _buildTurnAndStreak(BuildContext context, QuestionViewModel vm) {
-    return Row(
-      children: [
-        if (vm.isPassAndPlay) Chip(label: Text("${vm.currentPlayer}'s turn")),
-        const Spacer(),
-        if (vm.currentStreak >= 2) ...[
-          Icon(Icons.local_fire_department_rounded, color: context.colors.tertiary),
-          Text('×${vm.currentStreak}'),
-        ],
-      ],
+  Widget _buildTurnAndStreak(QuestionViewModel vm) {
+    return QuestionTurnAndStreak(
+      playerName: vm.isPassAndPlay ? vm.currentPlayer : null,
+      streak: vm.currentStreak,
     );
   }
 
@@ -204,10 +249,13 @@ class _QuestionView extends StatelessWidget {
     );
   }
 
-  void _openResultsIfFinished(BuildContext context, QuestionViewModel vm) {
-    if (vm.isFinished) {
-      context.go(AppRoutes.results, extra: vm.buildResult());
-    }
+  Future<void> _openResultsIfFinished(
+    BuildContext context,
+    QuestionViewModel vm,
+  ) async {
+    if (!vm.isFinished) return;
+    final result = await vm.finish();
+    if (context.mounted) context.go(AppRoutes.results, extra: result);
   }
 
   Future<void> _confirmQuit(BuildContext context) async {
@@ -230,7 +278,7 @@ class _QuestionView extends StatelessWidget {
     );
 
     if (quit == true && context.mounted) {
-      context.go(AppRoutes.home);
+      context.pop();
     }
   }
 }
