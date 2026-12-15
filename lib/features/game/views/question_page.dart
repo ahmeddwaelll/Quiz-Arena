@@ -81,12 +81,23 @@ class _QuestionView extends StatelessWidget {
           ),
         );
       case GamePhase.error:
-        return EmptyState(
-          icon: Icons.cloud_off_rounded,
-          title: "Couldn't load questions",
-          message: vm.errorMessage ?? '',
-          actionLabel: 'Try again',
-          onAction: vm.retry,
+        return Column(
+          children: [
+            Expanded(
+              child: EmptyState(
+                icon: Icons.cloud_off_rounded,
+                title: "Couldn't load questions",
+                message: vm.errorMessage ?? '',
+                actionLabel: 'Try again',
+                onAction: vm.retry,
+              ),
+            ),
+            TextButton(
+              onPressed: () => context.go(AppRoutes.home),
+              child: const Text('Back'),
+            ),
+            SizedBox(height: context.spacing.lg),
+          ],
         );
       case GamePhase.playing:
         return Column(
