@@ -13,7 +13,7 @@ const wideSize = Size(1100, 800);
 /// Pumps [page] inside a MaterialApp at [size] with [theme], then settles.
 ///
 /// [providers] are put above the app, e.g. fakes your page reads:
-/// `providers: [Provider<AuthRepository>.value(value: FakeAuthRepository())]`.
+/// `providers: [Provider<PackRepository>.value(value: FakePackRepository())]`.
 /// The screen size is reset after the test.
 Future<void> pumpPage(
   WidgetTester tester,
