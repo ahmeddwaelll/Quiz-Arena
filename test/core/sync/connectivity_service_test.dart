@@ -1,20 +1,8 @@
-import 'dart:async';
-
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quiz_arena/core/sync/connectivity_service.dart';
 
-/// Returns [current] on check and lets the test push changes.
-class FakeConnectivity implements Connectivity {
-  List<ConnectivityResult> current = [ConnectivityResult.none];
-  final changes = StreamController<List<ConnectivityResult>>();
-
-  @override
-  Future<List<ConnectivityResult>> checkConnectivity() async => current;
-
-  @override
-  Stream<List<ConnectivityResult>> get onConnectivityChanged => changes.stream;
-}
+import '../../helpers/fakes.dart';
 
 void main() {
   test(

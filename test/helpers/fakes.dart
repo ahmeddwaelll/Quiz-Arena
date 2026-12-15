@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:quiz_arena/core/database/app_database.dart';
 import 'package:quiz_arena/features/auth/models/player.dart';
 import 'package:quiz_arena/features/auth/repositories/auth_repository.dart';
@@ -25,4 +28,23 @@ class FakeAuthRepository extends AuthRepository {
        ) {
     currentPlayer = signedIn ? (player ?? samplePlayer) : null;
   }
+}
+
+/// Network state for ConnectivityService: [current] is what a check returns,
+/// add to [changes] to simulate Wi-Fi going on or off.
+///
+/// ```dart
+/// final network = FakeConnectivity();
+/// final connectivity = ConnectivityService(network);
+/// network.changes.add([ConnectivityResult.wifi]); // back online
+/// ```
+class FakeConnectivity implements Connectivity {
+  List<ConnectivityResult> current = [ConnectivityResult.none];
+  final changes = StreamController<List<ConnectivityResult>>();
+
+  @override
+  Future<List<ConnectivityResult>> checkConnectivity() async => current;
+
+  @override
+  Stream<List<ConnectivityResult>> get onConnectivityChanged => changes.stream;
 }
