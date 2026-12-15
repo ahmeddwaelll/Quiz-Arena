@@ -1,14 +1,21 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../core/sync/connectivity_service.dart';
 import '../../game/models/question.dart';
 import '../models/question_pack.dart';
 import '../repositories/pack_repository.dart';
 
 /// State of the Packs page: selected tab and both pack lists.
 class PacksViewModel extends ChangeNotifier {
-  PacksViewModel(this._repository, {this.isGuest = false});
+  PacksViewModel(this._repository, {this.isGuest = false, this.connectivity});
 
   final PackRepository _repository;
+
+  // Firestore answers from its cache when offline instead of failing, so
+  // the network is checked first to tell the user.
+  final ConnectivityService? connectivity;
+
+  Future<bool> _offline() async => !(await connectivity?.isOnline() ?? true);
 
   /// Guests can't share packs (they have no nickname to share from).
   final bool isGuest;
@@ -64,6 +71,10 @@ class PacksViewModel extends ChangeNotifier {
   /// Pulls packs friends shared with me (pull-to-refresh on that tab).
   Future<void> refreshShared() async {
     _sharedRefreshed = true;
+    if (await _offline()) {
+      _sharedError = "You're offline: showing the packs saved on this phone.";
+      return load();
+    }
     try {
       await _repository.refreshShared();
       _sharedError = null;
@@ -93,6 +104,7 @@ class PacksViewModel extends ChangeNotifier {
   /// Adds the pack with this share code to "Shared with me".
   /// Returns null when it worked, otherwise the message to show.
   Future<String?> importByCode(String code) async {
+    if (await _offline()) return "You're offline. Try again when connected.";
     try {
       await _repository.importByCode(code);
       await load();

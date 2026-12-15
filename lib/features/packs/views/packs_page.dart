@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/router/app_routes.dart';
+import '../../../core/sync/connectivity_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/voice_command_button.dart';
@@ -27,6 +28,7 @@ class PacksPage extends StatelessWidget {
       create: (context) => PacksViewModel(
         context.read<PackRepository>(),
         isGuest: context.read<AuthRepository>().currentPlayer?.isGuest ?? true,
+        connectivity: context.read<ConnectivityService>(),
       )..load(),
       child: const _PacksView(),
     );
