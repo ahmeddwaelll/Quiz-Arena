@@ -220,6 +220,10 @@ class PackRepository {
     if (normalised.isEmpty) throw const PackException('No pack with this code');
     final doc = await _shared.doc(normalised).get();
     if (!doc.exists) throw const PackException('No pack with this code');
+    // My own pack is already in "My packs" with this code.
+    if (doc.data()!['authorId'] == _auth.currentPlayer?.id) {
+      throw const PackException('This is your own pack');
+    }
     return _saveShared(normalised, doc.data()!);
   }
 
@@ -229,6 +233,8 @@ class PackRepository {
     if (me == null) return;
     final docs = await _shared.where('sharedWith', arrayContains: me.id).get();
     for (final doc in docs.docs) {
+      // Shared with myself: it's already in "My packs".
+      if (doc.data()['authorId'] == me.id) continue;
       await _saveShared(doc.id, doc.data());
     }
   }

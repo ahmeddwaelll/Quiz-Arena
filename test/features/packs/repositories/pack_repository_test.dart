@@ -287,6 +287,25 @@ void main() {
 
       final shared = await repo.sharedPacks();
       expect(shared.map((p) => p.shareCode), ['QA-AAAA']);
+
+      // A pack I shared with myself stays only in "My packs".
+      await firestore.collection('shared_packs').doc('QA-MINE').set({
+        ...(await firestore.collection('shared_packs').doc('QA-AAAA').get())
+            .data()!,
+        'authorId': 'u1',
+      });
+      await repo.refreshShared();
+      expect((await repo.sharedPacks()).map((p) => p.shareCode), ['QA-AAAA']);
+      await expectLater(
+        repo.importByCode('QA-MINE'),
+        throwsA(
+          isA<PackException>().having(
+            (e) => e.message,
+            'message',
+            'This is your own pack',
+          ),
+        ),
+      );
     });
   });
 }
