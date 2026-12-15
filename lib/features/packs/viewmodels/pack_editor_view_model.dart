@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 
+import '../../game/models/question.dart';
 import '../models/question_pack.dart';
+import '../repositories/pack_repository.dart';
 
 /// One question being written in the editor.
 class DraftQuestion {
@@ -27,29 +29,49 @@ class DraftQuestion {
 
 /// Everything typed in the Pack Editor, so it survives rotation.
 class PackEditorViewModel extends ChangeNotifier {
-  /// [pack] = edit that pack (with dummy questions), null = new pack.
-  PackEditorViewModel([QuestionPack? pack])
-    : isEditing = pack != null,
-      _name = pack?.name ?? '',
-      _description = pack?.description ?? '',
-      _category = pack?.category ?? packCategories.first {
-    if (pack != null) {
-      // MS1: the real questions come from storage in MS2.
-      _questions.addAll([
-        DraftQuestion(
-          id: _nextId++,
-          text: 'Which planet is known as the Red Planet?',
-          options: ['Venus', 'Mars', 'Jupiter', 'Mercury'],
-          correctIndex: 1,
-        ),
-        DraftQuestion(
-          id: _nextId++,
-          text: 'What is the largest ocean on Earth?',
-          options: ['Atlantic', 'Indian', 'Arctic', 'Pacific'],
-          correctIndex: 3,
-        ),
-      ]);
+  /// [pack] = edit that pack, null = new pack. Call [load] next.
+  PackEditorViewModel(this._repository, [this._pack])
+    : isEditing = _pack != null,
+      _name = _pack?.name ?? '',
+      _description = _pack?.description ?? '',
+      _category = _pack?.category ?? packCategories.first;
+
+  final PackRepository _repository;
+  final QuestionPack? _pack;
+
+  /// true while an existing pack's questions are read.
+  bool _loading = false;
+  bool get loading => _loading;
+
+  /// Why the last save or load failed, shown to the user.
+  String? _error;
+  String? get error => _error;
+
+  bool _saving = false;
+  bool get saving => _saving;
+
+  /// Reads the questions of the pack being edited.
+  Future<void> load() async {
+    final pack = _pack;
+    if (pack == null) return;
+    _loading = true;
+    notifyListeners();
+    try {
+      for (final q in await _repository.getQuestions(pack.id)) {
+        _questions.add(
+          DraftQuestion(
+            id: _nextId++,
+            text: q.text,
+            options: List.of(q.options),
+            correctIndex: q.correctIndex,
+          ),
+        );
+      }
+    } catch (e) {
+      _error = 'Could not load the questions. $e';
     }
+    _loading = false;
+    notifyListeners();
   }
 
   final bool isEditing;
@@ -140,9 +162,53 @@ class PackEditorViewModel extends ChangeNotifier {
 
   bool isComplete(int q) => _questions[q].isComplete;
 
-  /// MS1: nothing is stored yet; only clears the unsaved flag.
-  void save() {
-    _hasUnsavedChanges = false;
+  /// Saves the pack and its questions. Returns false and sets [error]
+  /// when something is missing or the save failed.
+  Future<bool> save() async {
+    if (_name.trim().isEmpty) {
+      _error = 'Give the pack a name';
+      notifyListeners();
+      return false;
+    }
+    _saving = true;
+    _error = null;
     notifyListeners();
+    final now = DateTime.now();
+    final pack = QuestionPack(
+      id: _pack?.id ?? '', // empty = new pack
+      name: _name.trim(),
+      description: _description.trim(),
+      category: _category,
+      questionCount: _questions.length,
+      authorId: _pack?.authorId ?? '',
+      author: _pack?.author ?? '',
+      isMine: true,
+      shareCode: _pack?.shareCode,
+      createdAt: _pack?.createdAt ?? now,
+      updatedAt: now,
+    );
+    try {
+      await _repository.savePack(pack, [
+        for (final q in _questions)
+          Question(
+            text: q.text,
+            options: q.options,
+            correctIndex: q.correctIndex ?? -1, // incomplete: rejected
+            category: _category,
+            difficulty: 'custom',
+          ),
+      ]);
+      _hasUnsavedChanges = false;
+      return true;
+    } on PackException catch (e) {
+      _error = e.message;
+      return false;
+    } catch (e) {
+      _error = 'Could not save the pack. $e';
+      return false;
+    } finally {
+      _saving = false;
+      notifyListeners();
+    }
   }
 }
