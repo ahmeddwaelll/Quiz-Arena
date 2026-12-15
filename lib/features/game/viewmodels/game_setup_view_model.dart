@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart' show ChangeNotifier;
 
 import '../../../core/network/api_exception.dart';
 import '../../auth/models/auth_exception.dart';
