@@ -2,6 +2,11 @@ import 'dart:async';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:quiz_arena/core/database/app_database.dart';
+import 'package:quiz_arena/core/sync/connectivity_service.dart';
+import 'package:quiz_arena/core/sync/sync_service.dart';
+import 'package:quiz_arena/features/challenges/repositories/challenge_repository.dart';
+import 'package:quiz_arena/features/game/repositories/match_repository.dart';
+import 'package:quiz_arena/features/leaderboard/repositories/leaderboard_repository.dart';
 import 'package:quiz_arena/features/auth/models/player.dart';
 import 'package:quiz_arena/features/auth/repositories/auth_repository.dart';
 
@@ -47,4 +52,37 @@ class FakeConnectivity implements Connectivity {
 
   @override
   Stream<List<ConnectivityResult>> get onConnectivityChanged => changes.stream;
+}
+
+/// Counts [syncNow] calls and uploads nothing, e.g. to check that a page
+/// asks for a sync after a game.
+///
+/// ```dart
+/// final sync = FakeSyncService(db: await openTestDatabase());
+/// // ... finish a game ...
+/// expect(sync.syncCalls, 1);
+/// ```
+class FakeSyncService extends SyncService {
+  FakeSyncService({required AppDatabase db, this.pending = 0})
+    : super(
+        db,
+        ConnectivityService(FakeConnectivity()),
+        LeaderboardRepository(FakeFirebaseFirestore()),
+        ChallengeRepository(FakeFirebaseFirestore()),
+        MatchRepository(db, FakeAuthRepository(db: db)),
+        FakeAuthRepository(db: db),
+      );
+
+  /// What [pendingCount] returns.
+  final int pending;
+  int syncCalls = 0;
+
+  @override
+  void start() {}
+
+  @override
+  Future<void> syncNow() async => syncCalls++;
+
+  @override
+  Future<int> pendingCount() async => pending;
 }
