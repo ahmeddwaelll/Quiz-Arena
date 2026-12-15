@@ -68,7 +68,8 @@ class PacksViewModel extends ChangeNotifier {
       await _repository.refreshShared();
       _sharedError = null;
     } catch (_) {
-      _sharedError = "You're offline: showing the packs saved on this phone.";
+      // Usually no connection, but not always, so the note doesn't guess.
+      _sharedError = "Couldn't check for new shared packs: showing the ones on this phone.";
     }
     await load();
   }
