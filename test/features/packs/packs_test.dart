@@ -1,8 +1,10 @@
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:quiz_arena/core/router/app_routes.dart';
+import 'package:quiz_arena/core/sync/connectivity_service.dart';
 import 'package:quiz_arena/core/theme/app_theme.dart';
 import 'package:quiz_arena/features/auth/repositories/auth_repository.dart';
 import 'package:quiz_arena/features/auth/repositories/player_repository.dart';
@@ -22,8 +24,10 @@ import '../../helpers/test_database.dart';
 
 void main() {
   late FakePackRepository packs;
+  late FakeConnectivity network;
 
   setUp(() {
+    network = FakeConnectivity()..current = [ConnectivityResult.wifi];
     packs = FakePackRepository([
       samplePack(id: 'p1', name: 'Space Facts', questionCount: 5),
       samplePack(id: 'p2', name: 'Tiny Pack', questionCount: 4),
@@ -32,6 +36,7 @@ void main() {
   });
 
   List<Provider> providers({bool guest = false}) => [
+    Provider<ConnectivityService>.value(value: ConnectivityService(network)),
     Provider<PackRepository>.value(value: packs),
     Provider<AuthRepository>.value(
       value: FakeAuthRepository(
@@ -218,6 +223,17 @@ void main() {
     await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
     expect(find.text('Space Facts'), findsOneWidget);
+  });
+
+  testWidgets('PK-12 offline, Shared shows the saved packs and a note', (
+    tester,
+  ) async {
+    network.current = [ConnectivityResult.none];
+    await pumpPage(tester, const PacksPage(), providers: providers());
+    await tester.tap(find.text('Shared with me'));
+    await tester.pumpAndSettle();
+    expect(find.text('Football Legends'), findsOneWidget);
+    expect(find.textContaining("You're offline"), findsOneWidget);
   });
 
   testWidgets('PK-12 guests have no Share in the pack menu', (tester) async {
