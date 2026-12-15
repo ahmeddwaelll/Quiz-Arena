@@ -4,10 +4,12 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 
 import '../../../core/network/api_exception.dart';
+import '../../../core/sync/sync_service.dart';
 import '../../../core/utils/ids.dart';
 import '../models/game_config.dart';
 import '../models/game_result.dart';
 import '../models/question.dart';
+import '../repositories/match_repository.dart';
 import '../repositories/question_repository.dart';
 
 enum AnswerState {
@@ -19,10 +21,15 @@ enum AnswerState {
   disabled, // locked after answering
 }
 
-enum GamePhase { loading, error, playing }
+enum GamePhase { loading, error, playing, finished }
 
 class QuestionViewModel extends ChangeNotifier {
-  QuestionViewModel(this.config, this._questionRepository)
+  QuestionViewModel(
+    this.config,
+    this._questionRepository,
+    this._matchRepository,
+    this._syncService,
+  )
       : players = config.mode == GameMode.passAndPlay && config.players.isNotEmpty
             ? config.players
             : const ['You'] {
@@ -36,12 +43,15 @@ class QuestionViewModel extends ChangeNotifier {
 
   final GameConfig config;
   final QuestionRepository _questionRepository;
+  final MatchRepository _matchRepository;
+  final SyncService _syncService;
   final List<String> players;
   List<Question> questions = [];
 
   GamePhase _phase = GamePhase.loading;
   String? _errorMessage;
   bool _disposed = false;
+  Future<GameResult>? _finishing;
 
   int _currentIndex = 0;
   int _remainingSeconds = secondsPerQuestion;
@@ -182,6 +192,26 @@ class QuestionViewModel extends ChangeNotifier {
         answers: List.unmodifiable(_answers),
         scores: Map.unmodifiable(_scores),
       );
+
+  // Called once the last question is done. A second call (double tap)
+  // gets the same result, so the game is saved only once.
+  Future<GameResult> finish() => _finishing ??= _saveAndSync();
+
+  Future<GameResult> _saveAndSync() async {
+    _timer?.cancel();
+    _phase = GamePhase.finished;
+    notifyListeners();
+
+    final result = buildResult();
+    try {
+      await _matchRepository.save(result);
+      unawaited(_syncService.syncNow());
+    } catch (e) {
+      // A failed save must not stop the player from seeing the results.
+      debugPrint('Could not save the game: $e');
+    }
+    return result;
+  }
 
   int _pointsFor(int streak) {
     final points = 10 + _remainingSeconds;
