@@ -36,10 +36,12 @@ class DailyChallengeCard extends StatelessWidget {
               children: [
                 Icon(Icons.bolt_rounded, color: onCard),
                 SizedBox(width: context.spacing.sm),
-                Text(
-                  'Daily Challenge',
-                  style: context.textStyles.titleLarge?.copyWith(
-                    color: onCard,
+                Expanded(
+                  child: Text(
+                    'Daily Challenge',
+                    style: context.textStyles.titleLarge?.copyWith(
+                      color: onCard,
+                    ),
                   ),
                 ),
               ],
@@ -70,10 +72,12 @@ class DailyChallengeCard extends StatelessWidget {
                 children: [
                   Icon(Icons.check_circle_rounded, color: onCard),
                   SizedBox(width: context.spacing.sm),
-                  Text(
-                    'Completed · Score $done',
-                    style: context.textStyles.titleMedium?.copyWith(
-                      color: onCard,
+                  Expanded(
+                    child: Text(
+                      'Completed · Score $done',
+                      style: context.textStyles.titleMedium?.copyWith(
+                        color: onCard,
+                      ),
                     ),
                   ),
                 ],

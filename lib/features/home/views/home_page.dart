@@ -102,15 +102,7 @@ class _PhoneBody extends StatelessWidget {
           SizedBox(height: context.spacing.lg),
           Text('Game modes', style: context.textStyles.titleLarge),
           SizedBox(height: context.spacing.md),
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: context.spacing.md,
-            crossAxisSpacing: context.spacing.md,
-            childAspectRatio: 0.85,
-            children: _modeCards(context),
-          ),
+          _modeGrid(context, _modeCards(context)),
         ],
       ),
     );
@@ -182,6 +174,26 @@ Future<void> _playDaily(BuildContext context, HomeViewModel vm) async {
   if (config == null) return;
   await context.push(AppRoutes.question, extra: config);
   vm.refresh();
+}
+
+Widget _modeGrid(BuildContext context, List<Widget> cards) {
+  Widget row(Widget left, Widget right) => IntrinsicHeight(
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(child: left),
+        SizedBox(width: context.spacing.md),
+        Expanded(child: right),
+      ],
+    ),
+  );
+  return Column(
+    children: [
+      row(cards[0], cards[1]),
+      SizedBox(height: context.spacing.md),
+      row(cards[2], cards[3]),
+    ],
+  );
 }
 
 List<Widget> _modeCards(BuildContext context) {
