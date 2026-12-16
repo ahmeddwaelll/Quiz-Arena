@@ -10,17 +10,74 @@ class LeaderboardRepository {
 
   final FirebaseFirestore firestore;
 
-  // M7 replaces these empty results with Firestore reads.
-  Future<List<LeaderboardEntry>> topGlobal({int limit = 20}) async => const [];
+  CollectionReference<Map<String, dynamic>> get _global =>
+      firestore.collection('leaderboard_global');
 
-  Future<List<LeaderboardEntry>> topWeekly(
-    String weekId, {
-    int limit = 20,
-  }) async => const [];
+  CollectionReference<Map<String, dynamic>> _weekly(String weekId) => firestore
+      .collection('leaderboard_weekly')
+      .doc(weekId)
+      .collection('entries');
 
-  Future<LeaderboardEntry?> myGlobal(String uid) async => null;
+  // Use the same source as the rank count so offline reads can show Retry.
+  static const _server = GetOptions(source: Source.server);
 
-  Future<LeaderboardEntry?> myWeekly(String uid, String weekId) async => null;
+  Future<List<LeaderboardEntry>> topGlobal({int limit = 20}) =>
+      _top(_global, 'totalScore', limit);
+
+  Future<List<LeaderboardEntry>> topWeekly(String weekId, {int limit = 20}) =>
+      _top(_weekly(weekId), 'bestScore', limit);
+
+  Future<LeaderboardEntry?> myGlobal(String uid) =>
+      _personalRank(_global, 'totalScore', uid);
+
+  Future<LeaderboardEntry?> myWeekly(String uid, String weekId) =>
+      _personalRank(_weekly(weekId), 'bestScore', uid);
+
+  Future<List<LeaderboardEntry>> _top(
+    CollectionReference<Map<String, dynamic>> board,
+    String scoreField,
+    int limit,
+  ) async {
+    if (limit <= 0) return const [];
+    final result = await board
+        .orderBy(scoreField, descending: true)
+        .limit(limit)
+        .get(_server);
+    return [
+      for (final (index, doc) in result.docs.indexed)
+        _entry(doc, scoreField, index + 1),
+    ];
+  }
+
+  Future<LeaderboardEntry?> _personalRank(
+    CollectionReference<Map<String, dynamic>> board,
+    String scoreField,
+    String uid,
+  ) async {
+    final player = await board.doc(uid).get(_server);
+    if (!player.exists) return null;
+
+    // Tied players share a personal rank, even outside the visible top 20.
+    final higher = await board
+        .where(scoreField, isGreaterThan: player.get(scoreField))
+        .count()
+        .get();
+    return _entry(player, scoreField, higher.count! + 1, isCurrentUser: true);
+  }
+
+  LeaderboardEntry _entry(
+    DocumentSnapshot<Map<String, dynamic>> doc,
+    String scoreField,
+    int rank, {
+    bool isCurrentUser = false,
+  }) => LeaderboardEntry(
+    uid: doc.id,
+    rank: rank,
+    nickname: doc.get('nickname') as String,
+    score: doc.get(scoreField) as int,
+    gamesPlayed: doc.get('gamesPlayed') as int,
+    isCurrentUser: isCurrentUser,
+  );
 
   /// Returns false for an already counted match. Errors propagate so sync
   /// can keep the pending row and retry it later.
@@ -30,15 +87,9 @@ class LeaderboardRepository {
     }
 
     final match = firestore.collection('scores').doc(score.matchId);
-    final global = firestore
-        .collection('leaderboard_global')
-        .doc(score.playerId);
+    final global = _global.doc(score.playerId);
     // Offline games belong to the week they were played.
-    final weekly = firestore
-        .collection('leaderboard_weekly')
-        .doc(score.weekId)
-        .collection('entries')
-        .doc(score.playerId);
+    final weekly = _weekly(score.weekId).doc(score.playerId);
 
     return firestore.runTransaction<bool>((transaction) async {
       if ((await transaction.get(match)).exists) return false;
