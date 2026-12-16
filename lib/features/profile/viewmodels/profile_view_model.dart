@@ -5,7 +5,9 @@ import '../../leaderboard/repositories/leaderboard_repository.dart';
 import '../models/profile_stats.dart';
 import '../repositories/profile_repository.dart';
 import '../models/category_accuracy.dart';
-import '../models/challenge.dart';
+import '../../../core/sync/connectivity_service.dart';
+import '../../challenges/models/challenge.dart';
+import '../../challenges/repositories/challenge_repository.dart';
 import '../models/match_summary.dart';
 
 enum ChallengeTab { received, sent }
@@ -13,8 +15,16 @@ enum ChallengeTab { received, sent }
 enum AccuracyMode { byCategory, lastSevenGames }
 
 class ProfileViewModel extends ChangeNotifier {
-  ProfileViewModel(this.player, this._profile, this._leaderboard);
+  ProfileViewModel(
+    this.player,
+    this._profile,
+    this._leaderboard,
+    this._challenges,
+    this._network,
+  );
 
+  final ChallengeRepository _challenges;
+  final ConnectivityService _network;
   final Player player;
   final ProfileRepository _profile;
   final LeaderboardRepository _leaderboard;
@@ -33,8 +43,10 @@ class ProfileViewModel extends ChangeNotifier {
     if (failed) loading = true;
     failed = false;
     globalRank = null;
+    challengesLoading = !player.isGuest;
+    challengesFailed = false;
     notifyListeners();
-    await Future.wait([_loadLocal(request), _loadRank(request)]);
+    await Future.wait([_loadLocal(request), _loadRemote(request)]);
   }
 
   Future<void> _loadLocal(int request) async {
@@ -56,8 +68,38 @@ class ProfileViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _loadRank(int request) async {
+  Future<void> _loadRemote(int request) async {
     if (player.isGuest) return;
+    try {
+      final online = await _network.isOnline();
+      if (request != _request) return;
+      if (!online) {
+        challengesFailed = true;
+      } else {
+        await Future.wait([_loadRank(request), _loadChallenges(request)]);
+      }
+    } catch (_) {
+      if (request != _request) return;
+      challengesFailed = true;
+    }
+    if (request != _request) return;
+    challengesLoading = false;
+    notifyListeners();
+  }
+
+  Future<void> _loadChallenges(int request) async {
+    final lists = await (
+      _challenges.received(player.id),
+      _challenges.sent(player.id),
+    ).wait;
+    if (request != _request) return;
+    receivedChallenges = lists.$1;
+    sentChallenges = lists.$2;
+    challengesLoading = false;
+    notifyListeners();
+  }
+
+  Future<void> _loadRank(int request) async {
     try {
       final entry = await _leaderboard.myGlobal(player.id);
       if (request != _request) return;
@@ -85,46 +127,10 @@ class ProfileViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  final receivedChallenges = const [
-    Challenge(
-      friend: 'Mariam Adel',
-      category: 'Science & Nature',
-      questionCount: 10,
-      score: 760,
-      status: ChallengeStatus.newChallenge,
-    ),
-    Challenge(
-      friend: 'Omar Nabil',
-      category: 'History',
-      questionCount: 5,
-      score: 420,
-      status: ChallengeStatus.newChallenge,
-    ),
-  ];
-
-  final sentChallenges = const [
-    Challenge(
-      friend: 'Lina Samir',
-      category: 'Geography',
-      questionCount: 10,
-      score: 810,
-      status: ChallengeStatus.waiting,
-    ),
-    Challenge(
-      friend: 'Nour Tarek',
-      category: 'Sports',
-      questionCount: 10,
-      score: 900,
-      status: ChallengeStatus.won,
-    ),
-    Challenge(
-      friend: 'Karim Saad',
-      category: 'History',
-      questionCount: 10,
-      score: 650,
-      status: ChallengeStatus.lost,
-    ),
-  ];
+  bool challengesLoading = false;
+  bool challengesFailed = false;
+  List<Challenge> receivedChallenges = const [];
+  List<Challenge> sentChallenges = const [];
 
   static const _recentMatchLimit = 3;
   ChallengeTab _challengeTab = ChallengeTab.received;

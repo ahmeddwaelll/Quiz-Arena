@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 
 import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/router/app_routes.dart';
+import '../../../core/sync/connectivity_service.dart';
+import '../../challenges/repositories/challenge_repository.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../auth/repositories/auth_repository.dart';
@@ -20,7 +22,7 @@ class ProfilePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final player = context.read<AuthRepository>().currentPlayer;
+    final player = context.watch<AuthRepository>().currentPlayer;
     if (player == null) {
       return const Scaffold(
         body: EmptyState(
@@ -36,6 +38,8 @@ class ProfilePage extends StatelessWidget {
         player,
         context.read<ProfileRepository>(),
         context.read<LeaderboardRepository>(),
+        context.read<ChallengeRepository>(),
+        context.read<ConnectivityService>(),
       )..refresh(),
       child: const _ProfileView(),
     );
