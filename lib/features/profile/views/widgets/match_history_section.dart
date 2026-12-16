@@ -19,8 +19,15 @@ class MatchHistorySection extends StatelessWidget {
         SectionHeader(
           title: 'Match history',
           actionLabel: profile.showAllHistory ? 'Show less' : 'See all',
-          onAction: profile.toggleHistory,
+          onAction: profile.matchHistory.length > 3
+              ? profile.toggleHistory
+              : null,
         ),
+        if (profile.matchHistory.isEmpty)
+          const ListTile(
+            leading: Icon(Icons.history),
+            title: Text('No matches yet'),
+          ),
         for (final match in profile.visibleMatches)
           Card(
             child: ListTile(
