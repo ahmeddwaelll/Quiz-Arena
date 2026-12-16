@@ -57,7 +57,7 @@ Widget buildApp({
   final categories = CategoryRepository(dio, database);
   final questions = QuestionRepository(dio, database, challenges, packs);
   final home = HomeRepository(database, auth);
-  // Uploads games saved offline now and whenever the connection comes back.
+  // QuizArenaApp starts sync after authentication and pauses it with the app.
   final sync = SyncService(
     database,
     connectivity,
@@ -65,7 +65,7 @@ Widget buildApp({
     challenges,
     matches,
     auth,
-  )..start();
+  );
   final router = createAppRouter();
 
   return MultiProvider(

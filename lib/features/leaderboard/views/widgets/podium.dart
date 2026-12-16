@@ -13,7 +13,7 @@ class Podium extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        for (final index in [1, 0, 2])
+        for (final index in [1, 0, 2].where((i) => i < entries.length))
           Expanded(child: _PodiumPlace(entry: entries[index])),
       ],
     );
@@ -29,6 +29,12 @@ class _PodiumPlace extends StatelessWidget {
   Widget build(BuildContext context) {
     final first = entry.rank == 1;
     return Card(
+      shape: entry.isCurrentUser
+          ? RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(color: context.colors.primary, width: 2),
+            )
+          : null,
       color: first ? context.colors.tertiaryContainer : null,
       child: Padding(
         padding: EdgeInsets.fromLTRB(

@@ -12,14 +12,11 @@ import '../repositories/home_repository.dart';
 
 class HomeViewModel extends ChangeNotifier {
   HomeViewModel({
-    required HomeRepository homeRepository,
-    required CategoryRepository categoryRepository,
-    required AuthRepository auth,
+    required this._homeRepository,
+    required this._categoryRepository,
+    required this._auth,
     DateTime Function()? clock,
-  }) : _homeRepository = homeRepository,
-        _categoryRepository = categoryRepository,
-        _auth = auth,
-        _clock = clock ?? DateTime.now {
+  }) : _clock = clock ?? DateTime.now {
     final now = _clock();
     _day = dayOf(now);
     timeLeft = formatCountdown(timeUntilMidnight(now));

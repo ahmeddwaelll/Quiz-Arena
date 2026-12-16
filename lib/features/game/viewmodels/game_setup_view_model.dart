@@ -11,14 +11,11 @@ import '../repositories/category_repository.dart';
 
 class GameSetupViewModel extends ChangeNotifier {
   GameSetupViewModel(
-      GameMode initialMode, {
-        required CategoryRepository categoryRepository,
-        required PlayerRepository playerRepository,
-        required AuthRepository auth,
-      }) : mode = initialMode == GameMode.customPack ? GameMode.solo : initialMode,
-        _categoryRepository = categoryRepository,
-        _playerRepository = playerRepository,
-        _auth = auth {
+    GameMode initialMode, {
+    required this._categoryRepository,
+    required this._playerRepository,
+    required this._auth,
+  }) : mode = initialMode == GameMode.customPack ? GameMode.solo : initialMode {
     loadCategories();
   }
 

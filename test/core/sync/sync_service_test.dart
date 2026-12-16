@@ -195,12 +195,17 @@ void main() {
     await queue('m1');
     leaderboard.error = Exception('No internet connection.');
     sync.start(); // first try fails: offline
-    await pumpEventQueue();
-    expect(await pending(), hasLength(1));
+    await sync.syncNow(); // joins the in-flight startup sync
+    expect((await pending()).single['attempts'], 1);
 
     leaderboard.error = null;
     network.changes.add([ConnectivityResult.wifi]);
-    await pumpEventQueue();
+    // Wait for the automatic retry to finish its SQLite delete.
+    final elapsed = Stopwatch()..start();
+    while ((await pending()).isNotEmpty &&
+        elapsed.elapsed < const Duration(seconds: 3)) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
 
     expect(await pending(), isEmpty);
     expect(leaderboard.counted, {'m1'});

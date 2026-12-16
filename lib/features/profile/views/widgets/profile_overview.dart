@@ -63,8 +63,10 @@ class _ProfileHeader extends StatelessWidget {
                     'Member since $memberSince',
                     style: context.textStyles.bodyMedium,
                   ),
-                  SizedBox(height: context.spacing.sm),
-                  Chip(label: Text('Global #${profile.globalRank}')),
+                  if (profile.globalRank != null) ...[
+                    SizedBox(height: context.spacing.sm),
+                    Chip(label: Text('Global #${profile.globalRank}')),
+                  ],
                 ],
               ),
             ),
@@ -93,22 +95,22 @@ class _ProfileStats extends StatelessWidget {
       (
         icon: Icons.sports_esports_rounded,
         label: 'Games played',
-        value: labels.formatDecimal(profile.gamesPlayed),
+        value: labels.formatDecimal(profile.stats.gamesPlayed),
       ),
       (
         icon: Icons.track_changes_rounded,
         label: 'Accuracy',
-        value: '${profile.accuracyPercent}%',
+        value: '${profile.stats.accuracyPercent}%',
       ),
       (
         icon: Icons.local_fire_department_rounded,
         label: 'Best streak',
-        value: labels.formatDecimal(profile.bestStreak),
+        value: labels.formatDecimal(profile.stats.bestStreak),
       ),
       (
         icon: Icons.emoji_events_rounded,
         label: 'Best score',
-        value: labels.formatDecimal(profile.bestScore),
+        value: labels.formatDecimal(profile.stats.bestScore),
       ),
     ];
 

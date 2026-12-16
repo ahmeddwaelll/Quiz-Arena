@@ -38,7 +38,14 @@ class AccuracyChart extends StatelessWidget {
               onSelectionChanged: (selection) =>
                   profile.selectAccuracyMode(selection.single),
             ),
-            if (profile.accuracyMode == AccuracyMode.byCategory)
+            if (profile.accuracyMode == AccuracyMode.byCategory
+                ? profile.categoryAccuracy.isEmpty
+                : profile.matchHistory.isEmpty)
+              Padding(
+                padding: EdgeInsets.only(top: spacing.md),
+                child: const Text('Play a solo game to see your accuracy.'),
+              )
+            else if (profile.accuracyMode == AccuracyMode.byCategory)
               for (final category in profile.categoryAccuracy)
                 _AccuracyBar(
                   label: category.category,
@@ -48,8 +55,10 @@ class AccuracyChart extends StatelessWidget {
               for (final match in profile.recentAccuracyMatches)
                 _AccuracyBar(
                   label: localizations.formatShortDate(match.date),
-                  percent: (100 * match.correctCount / match.questionCount)
-                      .round(),
+                  percent: match.questionCount == 0
+                      ? 0
+                      : (100 * match.correctCount / match.questionCount)
+                            .round(),
                 ),
           ],
         ),

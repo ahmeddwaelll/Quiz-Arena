@@ -7,7 +7,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/section_header.dart';
 import '../../../game/models/game_config.dart';
-import '../../models/challenge.dart';
+import '../../../challenges/models/challenge.dart';
 import '../../viewmodels/profile_view_model.dart';
 
 class ChallengesSection extends StatelessWidget {
@@ -23,32 +23,50 @@ class ChallengesSection extends StatelessWidget {
       children: [
         const SectionHeader(title: 'Challenges'),
         SizedBox(height: context.spacing.sm),
-        Align(
-          alignment: AlignmentDirectional.centerStart,
-          child: SegmentedButton<ChallengeTab>(
-            segments: const [
-              ButtonSegment(
-                value: ChallengeTab.received,
-                label: Text('Received'),
-              ),
-              ButtonSegment(value: ChallengeTab.sent, label: Text('Sent')),
-            ],
-            selected: {profile.challengeTab},
-            onSelectionChanged: (selection) =>
-                profile.selectChallengeTab(selection.single),
-          ),
-        ),
-        SizedBox(height: context.spacing.sm),
-        if (challenges.isEmpty)
+        if (profile.player.isGuest)
+          const EmptyState(
+            icon: Icons.people_outline,
+            title: 'Create an account to challenge friends',
+            message: 'Sign in to send and receive challenges.',
+          )
+        else if (profile.challengesLoading)
+          const Center(child: CircularProgressIndicator())
+        else if (profile.challengesFailed)
           EmptyState(
-            icon: Icons.emoji_events_outlined,
-            title: received ? 'No received challenges' : 'No sent challenges',
-            message: received
-                ? 'Challenges from friends will appear here.'
-                : 'Challenges you send will appear here.',
+            icon: Icons.cloud_off,
+            title: 'Connect to see your challenges',
+            message: 'Check your connection and try again.',
+            actionLabel: 'Retry',
+            onAction: profile.refresh,
+          )
+        else ...[
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: SegmentedButton<ChallengeTab>(
+              segments: const [
+                ButtonSegment(
+                  value: ChallengeTab.received,
+                  label: Text('Received'),
+                ),
+                ButtonSegment(value: ChallengeTab.sent, label: Text('Sent')),
+              ],
+              selected: {profile.challengeTab},
+              onSelectionChanged: (selection) =>
+                  profile.selectChallengeTab(selection.single),
+            ),
           ),
-        for (final challenge in challenges)
-          _ChallengeCard(challenge: challenge, received: received),
+          SizedBox(height: context.spacing.sm),
+          if (challenges.isEmpty)
+            EmptyState(
+              icon: Icons.emoji_events_outlined,
+              title: received ? 'No received challenges' : 'No sent challenges',
+              message: received
+                  ? 'Challenges from friends will appear here.'
+                  : 'Challenges you send will appear here.',
+            ),
+          for (final challenge in challenges)
+            _ChallengeCard(challenge: challenge, received: received),
+        ],
       ],
     );
   }
@@ -62,14 +80,19 @@ class _ChallengeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (status, statusColor) = switch (challenge.status) {
+    final profile = context.read<ProfileViewModel>();
+    final state = challenge.statusFor(profile.player.id);
+    final friend = received ? challenge.fromNickname : challenge.toNickname;
+    final (status, statusColor) = switch (state) {
       ChallengeStatus.newChallenge => ('New', context.colors.primary),
       ChallengeStatus.waiting => ('Waiting', context.colors.onSurfaceVariant),
       ChallengeStatus.won => ('You won', context.gameColors.correct),
+      ChallengeStatus.draw => ('Draw', context.colors.primary),
       ChallengeStatus.lost => ('You lost', context.gameColors.wrong),
     };
-    final initials = challenge.friend
-        .split(' ')
+    final initials = friend
+        .split(RegExp(r'\s+'))
+        .where((part) => part.isNotEmpty)
         .take(2)
         .map((name) => name.characters.first.toUpperCase())
         .join();
@@ -84,10 +107,10 @@ class _ChallengeCard extends StatelessWidget {
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: CircleAvatar(child: Text(initials)),
-              title: Text(challenge.friend),
+              title: Text(friend),
               subtitle: Text(
                 '${challenge.category} · ${challenge.questionCount} questions\n'
-                '$scoreLabel: ${challenge.score}',
+                '$scoreLabel: ${challenge.fromScore}',
               ),
             ),
             Wrap(
@@ -98,18 +121,27 @@ class _ChallengeCard extends StatelessWidget {
                   label: Text(status),
                   side: BorderSide(color: statusColor),
                 ),
-                if (received)
+                if (received &&
+                    state == ChallengeStatus.newChallenge &&
+                    challenge.toId == profile.player.id)
                   IntrinsicWidth(
                     child: FilledButton(
-                      onPressed: () => context.push(
-                        AppRoutes.question,
-                        extra: GameConfig(
-                          mode: GameMode.challenge,
-                          opponentName: challenge.friend,
-                          category: challenge.category,
-                          questionCount: challenge.questionCount,
-                        ),
-                      ),
+                      onPressed: () async {
+                        await context.push(
+                          AppRoutes.question,
+                          extra: GameConfig(
+                            mode: GameMode.challenge,
+                            challengeId: challenge.id,
+                            opponentId: challenge.fromId,
+                            opponentScore: challenge.fromScore,
+                            difficulty: challenge.difficulty,
+                            opponentName: friend,
+                            category: challenge.category,
+                            questionCount: challenge.questionCount,
+                          ),
+                        );
+                        if (context.mounted) await profile.refresh();
+                      },
                       child: const Text('Play'),
                     ),
                   ),
