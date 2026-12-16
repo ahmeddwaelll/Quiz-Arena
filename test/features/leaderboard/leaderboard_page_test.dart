@@ -39,7 +39,7 @@ void main() {
     expect(vm.failed, isFalse);
     expect(vm.currentUserEntry, isNull);
   });
-  testWidgets('keeps the weekly tab and current rank after rotation', (
+  testWidgets('LB-09 keeps the weekly tab and current rank after rotation', (
     tester,
   ) async {
     tester.view.devicePixelRatio = 1;

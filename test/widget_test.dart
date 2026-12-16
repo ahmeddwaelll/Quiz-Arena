@@ -17,7 +17,7 @@ Widget wrap(Widget child, {ThemeData? theme}) => MaterialApp(
 );
 
 void main() {
-  testWidgets('AppLogo shows the app name', (tester) async {
+  testWidgets('WID-01 AppLogo shows the app name', (tester) async {
     await tester.pumpWidget(wrap(const AppLogo()));
     expect(find.text(AppStrings.appName), findsOneWidget);
 
@@ -25,14 +25,14 @@ void main() {
     expect(find.text(AppStrings.appName), findsNothing);
   });
 
-  testWidgets('VoiceCommandButton shows a coming-soon message', (tester) async {
+  testWidgets('WID-02 VoiceCommandButton shows a coming-soon message', (tester) async {
     await tester.pumpWidget(wrap(const VoiceCommandButton()));
     await tester.tap(find.byIcon(Icons.mic_rounded));
     await tester.pump();
     expect(find.text('Voice commands coming soon'), findsOneWidget);
   });
 
-  testWidgets('EmptyState shows the button only with an action', (
+  testWidgets('WID-03 EmptyState shows the button only with an action', (
     tester,
   ) async {
     var tapped = false;
@@ -63,7 +63,7 @@ void main() {
     expect(find.byType(FilledButton), findsNothing);
   });
 
-  testWidgets('SectionHeader shows its title and optional action', (
+  testWidgets('WID-04 SectionHeader shows its title and optional action', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -75,7 +75,7 @@ void main() {
     expect(find.text('See all'), findsOneWidget);
   });
 
-  testWidgets('shared widgets build in the dark theme', (tester) async {
+  testWidgets('WID-05 shared widgets build in the dark theme', (tester) async {
     await tester.pumpWidget(
       wrap(
         const Column(
