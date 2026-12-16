@@ -1,0 +1,6 @@
+<full-backup-content>
+    <exclude domain="database" path="quiz_arena.db" />
+    <exclude domain="sharedpref" path="quiz_arena_db.xml" />
+    <exclude domain="sharedpref" path="FlutterSecureKeyStorage:quiz_arena_db.xml" />
+    <exclude domain="sharedpref" path="FlutterSecureStorageConfiguration:quiz_arena_db.xml" />
+</full-backup-content>

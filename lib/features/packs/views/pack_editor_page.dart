@@ -6,6 +6,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/section_header.dart';
 import '../models/question_pack.dart';
+import '../repositories/pack_repository.dart';
 import '../viewmodels/pack_editor_view_model.dart';
 import 'widgets/question_form.dart';
 import 'widgets/question_tile.dart';
@@ -20,7 +21,8 @@ class PackEditorPage extends StatelessWidget {
   Widget build(BuildContext context) {
     // Provided above the layout switch, so rotating keeps everything typed.
     return ChangeNotifierProvider(
-      create: (_) => PackEditorViewModel(pack),
+      create: (context) =>
+          PackEditorViewModel(context.read<PackRepository>(), pack)..load(),
       child: const _PackEditorView(),
     );
   }
@@ -54,17 +56,27 @@ class _PackEditorView extends StatelessWidget {
           title: Text(vm.isEditing ? 'Edit pack' : 'New pack'),
           actions: [
             TextButton(
-              onPressed: () {
-                vm.save();
-                ScaffoldMessenger.of(context)
-                    .showSnackBar(const SnackBar(content: Text('Pack saved')));
-                Navigator.of(context).pop(); // skips PopScope: saved
-              },
+              onPressed: vm.saving || vm.loading
+                  ? null
+                  : () async {
+                      final messenger = ScaffoldMessenger.of(context);
+                      final saved = await vm.save();
+                      messenger.showSnackBar(
+                        SnackBar(
+                          content: Text(saved ? 'Pack saved' : vm.error!),
+                        ),
+                      );
+                      if (saved && context.mounted) {
+                        Navigator.of(context).pop(); // skips PopScope: saved
+                      }
+                    },
               child: const Text('Save'),
             ),
           ],
         ),
-        body: const ResponsiveLayout(phone: _PhoneBody(), wide: _WideBody()),
+        body: vm.loading
+            ? const Center(child: CircularProgressIndicator())
+            : const ResponsiveLayout(phone: _PhoneBody(), wide: _WideBody()),
       ),
     );
   }

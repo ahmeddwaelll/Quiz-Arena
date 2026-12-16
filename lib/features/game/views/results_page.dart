@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
 import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../auth/repositories/auth_repository.dart';
+import '../../challenges/models/challenge.dart';
 import '../models/game_config.dart';
 import '../models/game_result.dart';
 import 'widgets/results_review_card.dart';
@@ -73,6 +76,7 @@ class ResultsPage extends StatelessWidget {
 
   Widget _buildSummary(BuildContext context) {
     final gap = SizedBox(height: context.spacing.md);
+    final isGuest = context.read<AuthRepository>().currentPlayer?.isGuest ?? false;
 
     return Column(
       children: [
@@ -82,6 +86,14 @@ class ResultsPage extends StatelessWidget {
         if (_isChallenge) ...[
           gap,
           _buildChallengeCard(context),
+        ],
+        if (isGuest) ...[
+          gap,
+          Text(
+            'Playing as a guest: create an account to appear on the leaderboards.',
+            style: context.textStyles.bodyMedium,
+            textAlign: TextAlign.center,
+          ),
         ],
         gap,
         _buildStats(context),
@@ -126,35 +138,43 @@ class ResultsPage extends StatelessWidget {
   }
 
   Widget _buildChallengeCard(BuildContext context) {
-    const opponentScore = 210; // dummy until the real score comes from Firebase
-    final myScore = result.scores['You'] ?? 0;
-    final opponent = result.config.opponentName ?? 'Friend';
-
-    String outcome = "It's a draw!";
-    if (myScore > opponentScore) {
-      outcome = 'You win!';
-    } else if (myScore < opponentScore) {
-      outcome = '$opponent wins!';
-    }
-
+    final config = result.config;
+    final opponent = config.opponentName ?? 'Friend';
     final textColor = context.colors.onTertiaryContainer;
+    final bigText = context.textStyles.titleLarge?.copyWith(color: textColor);
+    final smallText = context.textStyles.titleMedium?.copyWith(color: textColor);
+
+    final List<Widget> lines;
+    if (config.challengeId == null) {
+      // I sent a new challenge: my friend hasn't played it yet.
+      lines = [
+        Text('Challenge sent to $opponent', style: bigText),
+        Text(
+          "You'll see the result in your Profile once they play.",
+          style: smallText,
+          textAlign: TextAlign.center,
+        ),
+      ];
+    } else {
+      // I answered my friend's challenge: compare the two scores.
+      final myScore = result.scores['You'] ?? 0;
+      final opponentScore = config.opponentScore ?? 0;
+      final outcome = switch (compareScores(myScore, opponentScore)) {
+        ChallengeOutcome.win => 'You win!',
+        ChallengeOutcome.loss => '$opponent wins!',
+        ChallengeOutcome.draw => "It's a draw!",
+      };
+      lines = [
+        Text('You $myScore  vs  $opponent $opponentScore', style: smallText),
+        Text(outcome, style: bigText),
+      ];
+    }
 
     return Card(
       color: context.colors.tertiaryContainer,
       child: Padding(
         padding: EdgeInsets.all(context.spacing.md),
-        child: Column(
-          children: [
-            Text(
-              'You $myScore  vs  $opponent $opponentScore',
-              style: context.textStyles.titleMedium?.copyWith(color: textColor),
-            ),
-            Text(
-              outcome,
-              style: context.textStyles.titleLarge?.copyWith(color: textColor),
-            ),
-          ],
-        ),
+        child: Column(children: lines),
       ),
     );
   }
@@ -190,7 +210,13 @@ class ResultsPage extends StatelessWidget {
       children: [
         Expanded(
           child: FilledButton.icon(
-            onPressed: () => context.go(AppRoutes.gameSetup, extra: result.config.mode),
+            onPressed: () {
+              final router = GoRouter.of(context);
+              router.go(AppRoutes.home);
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                router.push(AppRoutes.gameSetup, extra: result.config.mode);
+              });
+            },
             icon: const Icon(Icons.replay_rounded),
             label: const Text('Play again'),
           ),
