@@ -3,7 +3,10 @@ import 'package:provider/provider.dart';
 
 import '../../../core/responsive/responsive_layout.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/voice_command_button.dart';
+import '../../auth/repositories/auth_repository.dart';
+import '../repositories/leaderboard_repository.dart';
 import '../viewmodels/leaderboard_view_model.dart';
 import 'widgets/podium.dart';
 import 'widgets/ranking_tile.dart';
@@ -14,7 +17,10 @@ class LeaderboardPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (_) => LeaderboardViewModel(),
+      create: (context) => LeaderboardViewModel(
+        context.read<LeaderboardRepository>(),
+        context.read<AuthRepository>().currentPlayer,
+      )..load(),
       child: const _LeaderboardView(),
     );
   }
@@ -81,6 +87,18 @@ class _Rankings extends StatelessWidget {
     final model = context.watch<LeaderboardViewModel>();
     final entries = model.entries;
     final spacing = context.spacing;
+    if (model.loading && entries.isEmpty) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (model.failed) {
+      return EmptyState(
+        icon: Icons.cloud_off_rounded,
+        title: 'Rankings unavailable',
+        message: "You're offline. Connect to see the leaderboards.",
+        actionLabel: 'Retry',
+        onAction: model.refresh,
+      );
+    }
     final podium = Padding(
       padding: EdgeInsets.all(spacing.md),
       child: Column(
@@ -90,10 +108,17 @@ class _Rankings extends StatelessWidget {
               padding: EdgeInsets.only(bottom: spacing.sm),
               child: Chip(
                 avatar: const Icon(Icons.schedule_rounded),
-                label: const Text('Resets in 3 days'),
+                label: Text(model.resetLabel),
               ),
             ),
-          Podium(entries: entries.take(3).toList()),
+          if (entries.isEmpty)
+            const EmptyState(
+              icon: Icons.emoji_events_outlined,
+              title: 'No scores yet',
+              message: 'The first score will appear here.',
+            )
+          else
+            Podium(entries: entries.take(3).toList()),
         ],
       ),
     );
@@ -102,43 +127,68 @@ class _Rankings extends StatelessWidget {
       child: Card(
         color: context.colors.primaryContainer,
         clipBehavior: Clip.antiAlias,
-        child: RankingTile(
-          key: const ValueKey('your-rank'),
-          entry: model.currentUserEntry,
-        ),
+        child: model.currentUserEntry == null
+            ? ListTile(
+                leading: Icon(
+                  model.guest ? Icons.person_add_alt_1 : Icons.sports_esports,
+                ),
+                title: Text(
+                  model.guest
+                      ? 'Create an account to join the leaderboards'
+                      : 'Play a game to get on the board',
+                ),
+              )
+            : RankingTile(
+                key: const ValueKey('your-rank'),
+                entry: model.currentUserEntry!,
+              ),
       ),
     );
     final rankingRows = SliverList.builder(
-      itemCount: entries.length - 3,
+      itemCount: entries.length > 3 ? entries.length - 3 : 0,
       itemBuilder: (context, index) => RankingTile(entry: entries[index + 3]),
     );
 
-    return ResponsiveLayout(
-      phone: Column(
-        children: [
-          Expanded(
-            child: CustomScrollView(
-              key: ValueKey((model.selectedTab, 'phone')),
-              slivers: [
-                SliverToBoxAdapter(child: podium),
-                rankingRows,
-              ],
-            ),
+    final stacked = Column(
+      children: [
+        Expanded(
+          child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            key: ValueKey((model.selectedTab, 'phone')),
+            slivers: [
+              SliverToBoxAdapter(child: podium),
+              rankingRows,
+            ],
           ),
-          currentRank,
-        ],
-      ),
-      wide: Row(
-        children: [
-          Expanded(flex: 2, child: ListView(children: [podium, currentRank])),
-          Expanded(
-            flex: 3,
-            child: CustomScrollView(
-              key: ValueKey((model.selectedTab, 'wide')),
-              slivers: [rankingRows],
-            ),
-          ),
-        ],
+        ),
+        currentRank,
+      ],
+    );
+    return RefreshIndicator(
+      onRefresh: model.refresh,
+      child: ResponsiveLayout(
+        phone: stacked,
+        wide: entries.length <= 3
+            ? stacked
+            : Row(
+                children: [
+                  Expanded(
+                    flex: 2,
+                    child: ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      children: [podium, currentRank],
+                    ),
+                  ),
+                  Expanded(
+                    flex: 3,
+                    child: CustomScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      key: ValueKey((model.selectedTab, 'wide')),
+                      slivers: [rankingRows],
+                    ),
+                  ),
+                ],
+              ),
       ),
     );
   }
